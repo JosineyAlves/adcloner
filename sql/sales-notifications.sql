@@ -67,3 +67,7 @@ alter table public.hw_postback_log enable row level security;
 -- Corpo completo do postback (inclusive dados pessoais), só lido pelo servidor. Base futura da Conversions API.
 alter table public.hw_postback_log add column if not exists payload_full jsonb;
 alter table public.hw_sales add column if not exists raw_full jsonb;
+
+-- Plataforma de origem do evento (hw, cakto...). Adicionado quando entrou a Cakto.
+alter table public.hw_sales add column if not exists provider text not null default 'hw';
+alter table public.hw_postback_log add column if not exists provider text not null default 'hw';

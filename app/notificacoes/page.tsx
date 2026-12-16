@@ -59,7 +59,7 @@ function urlBase64ToUint8Array(base64: string) {
 
 function formatMoney(cents: number | null, currency: string | null) {
   const cur = (currency || 'USD').toUpperCase()
-  const symbol = cur === 'USD' ? 'US$' : cur === 'BRL' ? 'R$' : cur
+  const symbol = ({ USD: 'US$', BRL: 'R$', EUR: '€', GBP: '£', MXN: 'MX$', CAD: 'CA$', AUD: 'A$' } as Record<string, string>)[cur] || cur
   if (cents === null) return `${symbol} —`
   return `${symbol} ${(cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }

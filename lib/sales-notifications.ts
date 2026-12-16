@@ -79,7 +79,10 @@ export async function findUserByToken(token: string): Promise<string | null> {
 // ---- Leitura do postback ----------------------------------------------------------------------
 
 // Chaves que podem trazer dados pessoais — nunca vão para o banco (nem no "raw" de diagnóstico).
-const PII_KEY = /customer|buyer|email|phone|fone|address|endereco|document|cpf|cnpj|^ip|_ip$|user_agent|latitude|longitude|affiliate|zip|cep/i
+const PII_KEY = /customer|buyer|email|phone|fone|address|endereco|document|cpf|cnpj|^ip|_ip$|user_agent|latitude|longitude|affiliate|zip|cep|secret|holder|card_last|qrcode|barcode|commissions_\d+_user|paymenturl|boleturl/i
+
+/** Nunca gravar, nem no corpo completo: credenciais e dados de meio de pagamento / documento. */
+const NEVER_STORE_KEY = /secret|holder|card_last|cardnumber|qrcode|barcode|docnumber|doctype|cpf|cnpj|paymenturl|boleturl/i
 
 /** Achata o corpo (JSON aninhado/querystring) em { chave_minuscula: texto }. */
 export function flattenPayload(input: unknown, prefix = '', out: Record<string, string> = {}): Record<string, string> {
@@ -142,9 +145,13 @@ export function payoutToCents(raw: string | null): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) : null
 }
 
+const CURRENCY_SYMBOL: Record<string, string> = {
+  USD: 'US$', BRL: 'R$', EUR: '€', GBP: '£', MXN: 'MX$', CAD: 'CA$', AUD: 'A$', ARS: 'AR$', CLP: 'CLP$', COP: 'COL$', PEN: 'S/',
+}
+
 export function formatMoney(cents: number | null, currency: string | null): string {
   const cur = (currency || 'USD').toUpperCase()
-  const symbol = cur === 'USD' ? 'US$' : cur === 'BRL' ? 'R$' : cur
+  const symbol = CURRENCY_SYMBOL[cur] || cur
   if (cents === null) return `${symbol} —`
   const value = (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return `${symbol} ${value}`
@@ -171,6 +178,7 @@ export function fullPayload(payload: Record<string, string>): Record<string, str
   const out: Record<string, string> = {}
   let n = 0
   for (const [k, v] of Object.entries(payload)) {
+    if (NEVER_STORE_KEY.test(k)) continue
     if (n++ >= 300) break
     out[k.slice(0, 120)] = String(v).slice(0, 2000)
   }
@@ -213,6 +221,7 @@ export async function logPostback(
       outcome: entry.outcome.slice(0, 200),
       payload: sanitizePayload(entry.payload),
       payload_full: fullPayload(entry.payload),
+      provider: detectProvider(entry.payload),
     })
   } catch (err) {
     console.error('[sales-notifications] falha ao registrar postback:', err)
@@ -231,6 +240,8 @@ export async function listPostbackLog(userId: string, limit = 40): Promise<Postb
 }
 
 export interface ParsedSale {
+  /** Plataforma de origem do evento ('hw', 'cakto'...). */
+  provider: string
   isSale: boolean
   orderNumber: string | null
   currency: string | null
@@ -251,7 +262,77 @@ export interface ParsedSale {
  * Observado em 22/11/2026: o gatilho "Checkout iniciado" da H&W chega com event_type = "PAGE_VIEW"
  * (visualização da página de checkout), não com "checkout" no nome — por isso PAGE_VIEW também conta.
  */
+// ---- Plataformas ------------------------------------------------------------------------------
+// Cada plataforma envia um formato diferente. Aqui o evento recebido é reconhecido e traduzido para
+// o formato comum (ParsedSale), com a moeda e a comissão certas. Para suportar uma plataforma nova:
+// acrescentar um detector em detectProvider e um parser como parseCaktoSale.
+
+export type SalesProvider = 'hw' | 'cakto'
+
+export function detectProvider(payload: Record<string, string>): SalesProvider {
+  // Cakto: { event: "purchase_approved", secret, data: {...} } -> campos "data_*" após achatar.
+  if (payload['event'] && Object.keys(payload).some((k) => k.startsWith('data_'))) return 'cakto'
+  return 'hw'
+}
+
+/** Eventos da Cakto que representam venda aprovada (os demais ficam só no registro). */
+const CAKTO_SALE_EVENTS = /^purchase_approved$/
+
+function caktoCommission(payload: Record<string, string>): string | null {
+  const idx = new Set<number>()
+  for (const k of Object.keys(payload)) {
+    const m = /^data_commissions_(\d+)_/.exec(k)
+    if (m) idx.add(parseInt(m[1], 10))
+  }
+  const list = Array.from(idx).sort((a, b) => a - b)
+  if (list.length === 0) return null
+  const mine = (process.env.SALES_NOTIFY_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+  // A comissão do dono da conta: o item cujo usuário é o e-mail liberado; senão o produtor; senão o primeiro.
+  const chosen =
+    list.find((i) => mine.includes((payload[`data_commissions_${i}_user`] || '').toLowerCase())) ??
+    list.find((i) => (payload[`data_commissions_${i}_type`] || '').toLowerCase() === 'producer') ??
+    list[0]
+  return pick(payload, [`data_commissions_${chosen}_totalamount`])
+}
+
+export function parseCaktoSale(payload: Record<string, string>): ParsedSale {
+  const event = (payload['event'] || '').toLowerCase()
+  const status = (payload['data_status'] || '').toLowerCase()
+  const isSale = CAKTO_SALE_EVENTS.test(event) && (!status || status === 'paid')
+
+  const payoutRaw = caktoCommission(payload)
+  const email = (payload['data_customer_email'] || '').toLowerCase()
+  const commissionUser = (payload['data_commissions_0_user'] || '').toLowerCase()
+  // Evento de teste da própria Cakto (cliente de exemplo).
+  const isTest = /@example\.(com|org)$/.test(email) || commissionUser === 'teste@teste.com'
+
+  const raw: Record<string, string> = {}
+  for (const [k, v] of Object.entries(payload)) {
+    if (!PII_KEY.test(k)) raw[k] = v.slice(0, 300)
+  }
+
+  return {
+    provider: 'cakto',
+    isSale,
+    // refid é o código curto do pedido na Cakto; data_id é o UUID do pedido.
+    orderNumber: pick(payload, ['data_refid', 'data_id']),
+    currency: pick(payload, ['data_currency', 'data_offer_currency']),
+    payoutRaw,
+    commissionCents: payoutToCents(payoutRaw),
+    productName: pick(payload, ['data_product_name', 'data_offer_name']),
+    campaign: splitNameId(pick(payload, ['data_utm_campaign'])),
+    adset: splitNameId(pick(payload, ['data_utm_medium'])),
+    ad: splitNameId(pick(payload, ['data_utm_content'])),
+    placement: pick(payload, ['data_utm_term']),
+    isTest,
+    raw,
+    rawFull: fullPayload(payload),
+  }
+}
+
 export function parseCheckoutPostback(payload: Record<string, string>): { isCheckout: boolean; offerTitle: string | null; hcid: string | null } {
+  // Na Cakto não há "checkout iniciado" (só abandono/PIX gerado): não vira notificação de IC.
+  if (detectProvider(payload) === 'cakto') return { isCheckout: false, offerTitle: null, hcid: null }
   const event = (pick(payload, ['event_type', 'event', 'type']) || '').toLowerCase()
   const isCheckout =
     (/checkout|page_?view|initiate/.test(event)) && !/payment|pagamento|complet|paid|purchase|cart/.test(event)
@@ -282,6 +363,7 @@ export function checkoutMessage(offerTitle: string | null, tag: string): PushMes
 }
 
 export function parseSalePostback(payload: Record<string, string>): ParsedSale {
+  if (detectProvider(payload) === 'cakto') return parseCaktoSale(payload)
   const event = (pick(payload, ['event_type', 'event', 'type']) || '').toLowerCase()
   const status = (pick(payload, ['order_status', 'status']) || '').toLowerCase()
 
@@ -300,6 +382,7 @@ export function parseSalePostback(payload: Record<string, string>): ParsedSale {
   }
 
   return {
+    provider: 'hw',
     isSale,
     orderNumber: pick(payload, ['order_number', 'ordernumber', 'order_id', 'order']),
     currency: pick(payload, ['order_currency', 'currency']),
@@ -337,6 +420,7 @@ export async function saveSale(userId: string, sale: ParsedSale, orderNumber: st
     is_test: sale.isTest,
     raw: sale.raw,
     raw_full: sale.rawFull,
+    provider: sale.provider,
   })
   if (error) {
     if (error.code === '23505') return false

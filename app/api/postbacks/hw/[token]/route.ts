@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import {
-  findUserByToken, flattenPayload, parseSalePostback, parseCheckoutPostback, checkoutMessage, checkoutRecentlyNotified, saveSale, sendPushToUser, saleMessage,
+  findUserByToken, flattenPayload, detectProvider, parseSalePostback, parseCheckoutPostback, checkoutMessage, checkoutRecentlyNotified, saveSale, sendPushToUser, saleMessage,
   isSalesNotifyUser, logPostback,
 } from '@/lib/sales-notifications'
 
@@ -58,7 +58,8 @@ async function handle(request: NextRequest, { params }: { params: { token: strin
         await logPostback(userId, { ...meta, payload, outcome: `IC notificado · push: ${r.sent} enviado(s), ${r.failed} falha(s)` })
         return NextResponse.json({ ok: true, checkout: true, push: r })
       }
-      await logPostback(userId, { ...meta, payload, outcome: 'ignorado: não é evento de venda' })
+      const label = detectProvider(payload) === 'cakto' ? `ignorado (Cakto): ${payload['event'] || 'evento sem nome'}` : 'ignorado: não é evento de venda'
+      await logPostback(userId, { ...meta, payload, outcome: label })
       return NextResponse.json({ ok: true, ignored: 'not a sale event' })
     }
 
