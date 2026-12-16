@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { DollarSign, Check, X, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { formatMoneyValue } from '@/lib/display-currency'
 
 interface BudgetEditorProps {
   id: string
@@ -11,6 +12,8 @@ interface BudgetEditorProps {
   onUpdate: (id: string, budget: number, budgetType: 'daily' | 'lifetime') => Promise<void>
   disabled?: boolean
   currency?: string
+  // Valor aproximado na moeda de exibição (só para o tooltip; o valor editável é sempre o nativo)
+  approxLabel?: string
   minValue?: number
   maxValue?: number
   isCBO?: boolean
@@ -23,7 +26,8 @@ export default function BudgetEditor({
   budgetType,
   onUpdate,
   disabled = false,
-  currency = 'USD',
+  currency: currencyProp = 'USD',
+  approxLabel,
   minValue = 0.01, // $0.01 (1 centavo)
   maxValue = 1000000,
   isCBO = false,
@@ -35,13 +39,8 @@ export default function BudgetEditor({
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Formatar valor para exibição — padrão USD/en-US do app inteiro (ver seção 25), sem conversão.
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency,
-      minimumFractionDigits: 2
-    }).format(value)
-  }
+  const currency = (currencyProp || 'USD').toUpperCase()
+  const formatCurrency = (value: number) => formatMoneyValue(value, currency)
 
   // Converter valor de entrada (sem conversão de moeda)
   const parseToReais = (value: string) => {
@@ -230,7 +229,7 @@ export default function BudgetEditor({
           : 'cursor-not-allowed opacity-60'
       }`}
       onClick={handleStartEdit}
-      title={getTooltipMessage()}
+      title={[getTooltipMessage(), approxLabel ? `Exibido como ${approxLabel}` : ''].filter(Boolean).join(' · ')}
     >
       <div className="flex items-center space-x-2 flex-1">
         {isNotApplicable ? (

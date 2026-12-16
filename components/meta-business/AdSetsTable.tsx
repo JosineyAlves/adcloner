@@ -22,6 +22,7 @@ import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import MetricsColumn from './MetricsColumn'
 import { useTableSort } from '@/hooks/useTableSort'
+import { useCurrency } from '@/contexts/CurrencyContext'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
 import toast from 'react-hot-toast'
 
@@ -68,16 +69,9 @@ export default function AdSetsTable({
 
 
   // Funções de formatação
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value)
-  }
-
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat('en-US').format(value)
-  }
+  // Moeda de exibição (US$/R$) escolhida no seletor — ver contexts/CurrencyContext.tsx. Os itens que
+  // chegam aqui já vêm convertidos (item a item, antes de somar os totais).
+  const { formatMoney: formatCurrency, formatCount: formatNumber, activeCurrency } = useCurrency()
 
   const formatPercentage = (value: number) => {
     return `${value.toFixed(2)}%`
@@ -448,7 +442,10 @@ export default function AdSetsTable({
                   ) : (
                     <BudgetEditor
                       id={adSet.id}
-                      currentBudget={adSet.daily_budget || adSet.lifetime_budget || 0}
+                      // Sempre na moeda NATIVA da conta (é o que a Meta aceita/envia).
+                      currentBudget={(adSet.native_daily_budget ?? adSet.daily_budget) || (adSet.native_lifetime_budget ?? adSet.lifetime_budget) || 0}
+                      currency={adSet.original_currency}
+                      approxLabel={adSet.original_currency && adSet.original_currency !== activeCurrency ? `≈ ${formatCurrency(adSet.daily_budget || adSet.lifetime_budget || 0)}` : undefined}
                       budgetType={adSet.budget_type}
                       onUpdate={async (id, budget, budgetType) => {
                         try {
@@ -497,7 +494,9 @@ export default function AdSetsTable({
                       <td key={metric.id} className="px-4 py-3" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
                         <BidEditor
                           id={adSet.id}
-                          currentBid={adSet.bid_amount}
+                          currentBid={adSet.native_bid_amount ?? adSet.bid_amount}
+                          currency={adSet.original_currency}
+                          approxLabel={adSet.original_currency && adSet.original_currency !== activeCurrency && adSet.bid_amount ? `≈ ${formatCurrency(adSet.bid_amount)}` : undefined}
                           bidStrategy={adSet.bid_strategy}
                           onUpdate={async (id, bidAmount) => {
                             const response = await fetch(`/api/meta-business/adsets/${id}/bid`, {

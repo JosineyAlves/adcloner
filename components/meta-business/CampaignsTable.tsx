@@ -21,6 +21,7 @@ import BudgetEditor from './BudgetEditor'
 import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import { useTableSort } from '@/hooks/useTableSort'
+import { useCurrency } from '@/contexts/CurrencyContext'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
 import toast from 'react-hot-toast'
 
@@ -86,16 +87,9 @@ export default function CampaignsTable({
 
 
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value)
-  }
-
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat('en-US').format(value)
-  }
+  // Moeda de exibição (US$/R$) escolhida no seletor — ver contexts/CurrencyContext.tsx. Os itens que
+  // chegam aqui já vêm convertidos (item a item, antes de somar os totais).
+  const { formatMoney: formatCurrency, formatCount: formatNumber, activeCurrency } = useCurrency()
 
   const formatPercentage = (value: number) => {
     return `${value.toFixed(2)}%`
@@ -431,7 +425,11 @@ export default function CampaignsTable({
                 <td className="px-6 py-3" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
                   <BudgetEditor
                     id={campaign.id}
-                    currentBudget={campaign.daily_budget || campaign.lifetime_budget || 0}
+                    // Sempre na moeda NATIVA da conta (é o que a Meta aceita/envia) — a coluna de
+                    // métricas ao lado é que mostra o valor convertido.
+                    currentBudget={(campaign.native_daily_budget ?? campaign.daily_budget) || (campaign.native_lifetime_budget ?? campaign.lifetime_budget) || 0}
+                    currency={campaign.original_currency}
+                    approxLabel={campaign.original_currency && campaign.original_currency !== activeCurrency ? `≈ ${formatCurrency(campaign.daily_budget || campaign.lifetime_budget || 0)}` : undefined}
                     budgetType={campaign.budget_type}
                     onUpdate={async (id, budget, budgetType) => {
                       try {

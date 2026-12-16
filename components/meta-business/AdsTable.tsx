@@ -21,6 +21,7 @@ import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import MetricsColumn from './MetricsColumn'
 import { useTableSort } from '@/hooks/useTableSort'
+import { useCurrency } from '@/contexts/CurrencyContext'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
 import toast from 'react-hot-toast'
 
@@ -57,16 +58,9 @@ export default function AdsTable({
   console.log('📊 AdsTable - showMetrics:', showMetrics)
 
   // Funções de formatação
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value)
-  }
-
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat('en-US').format(value)
-  }
+  // Moeda de exibição (US$/R$) escolhida no seletor — ver contexts/CurrencyContext.tsx. Os itens que
+  // chegam aqui já vêm convertidos (item a item, antes de somar os totais).
+  const { formatMoney: formatCurrency, formatCount: formatNumber, activeCurrency } = useCurrency()
 
   const formatPercentage = (value: number) => {
     return `${value.toFixed(2)}%`

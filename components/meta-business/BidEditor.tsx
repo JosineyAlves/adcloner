@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Check, X, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { formatMoneyValue } from '@/lib/display-currency'
 import { BID_AMOUNT_STRATEGIES } from '@/lib/bid-strategies'
 
 interface BidEditorProps {
@@ -12,6 +13,8 @@ interface BidEditorProps {
   onUpdate: (id: string, bidAmount: number) => Promise<void>
   disabled?: boolean
   currency?: string
+  // Valor aproximado na moeda de exibição (só para o tooltip; o valor editável é sempre o nativo)
+  approxLabel?: string
   minValue?: number
   maxValue?: number
 }
@@ -22,7 +25,8 @@ export default function BidEditor({
   bidStrategy,
   onUpdate,
   disabled = false,
-  currency = 'USD',
+  currency: currencyProp = 'USD',
+  approxLabel,
   minValue = 0.01,
   maxValue = 1000000
 }: BidEditorProps) {
@@ -31,13 +35,8 @@ export default function BidEditor({
   const [isUpdating, setIsUpdating] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency,
-      minimumFractionDigits: 2
-    }).format(value)
-  }
+  const currency = (currencyProp || 'USD').toUpperCase()
+  const formatCurrency = (value: number) => formatMoneyValue(value, currency)
 
   const parseInput = (value: string) => {
     const cleanValue = value.replace(/[^\d,.-]/g, '')
@@ -200,7 +199,7 @@ export default function BidEditor({
           : 'cursor-not-allowed opacity-60'
       }`}
       onClick={handleStartEdit}
-      title={getTooltipMessage()}
+      title={[getTooltipMessage(), approxLabel ? `Exibido como ${approxLabel}` : ''].filter(Boolean).join(' · ')}
     >
       <div className="flex items-center space-x-2 flex-1">
         {canEdit ? (

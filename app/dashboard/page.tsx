@@ -12,6 +12,8 @@ import BreakdownBarChart from '@/components/dashboard/BreakdownBarChart'
 import HoursWithoutSalesChart, { HourlyFunnelRow } from '@/components/dashboard/HoursWithoutSalesChart'
 import PerformanceFunnel from '@/components/dashboard/PerformanceFunnel'
 import { useApp } from '@/contexts/AppContext'
+import { useCurrency, useCurrencyPeriod } from '@/contexts/CurrencyContext'
+import CurrencySelector from '@/components/layout/CurrencySelector'
 import { useDebounce } from '@/lib/debounce'
 import {
   readLocalCache,
@@ -52,25 +54,119 @@ interface DashboardMetrics {
   totalConversions: number
 }
 
+// Totais BRUTOS por moeda de conta (a Meta devolve cada conta na moeda dela). A conversão para a
+// moeda de exibição (US$/R$) acontece só na hora de exibir (useMemo mais abaixo) — assim trocar a
+// moeda não refaz nenhuma chamada à Meta, e cada conta é convertida ANTES de somar os totais.
+interface RawTotals {
+  totalSpend: number
+  totalRevenue: number
+  totalImpressions: number
+  totalClicks: number
+  totalLinkClicks: number
+  totalLandingPageViews: number
+  totalCheckouts: number
+  totalConversions: number
+}
+
+const emptyTotals = (): RawTotals => ({
+  totalSpend: 0,
+  totalRevenue: 0,
+  totalImpressions: 0,
+  totalClicks: 0,
+  totalLinkClicks: 0,
+  totalLandingPageViews: 0,
+  totalCheckouts: 0,
+  totalConversions: 0
+})
+
+function deriveMetrics(
+  rawByCurrency: Record<string, RawTotals>,
+  convert: (value: number, currency: string) => number
+): DashboardMetrics {
+  let totalSpend = 0
+  let revenue = 0
+  let totalImpressions = 0
+  let totalClicks = 0
+  let totalLinkClicks = 0
+  let totalLandingPageViews = 0
+  let totalCheckouts = 0
+  let totalConversions = 0
+  for (const [currency, t] of Object.entries(rawByCurrency)) {
+    totalSpend += convert(t.totalSpend, currency)
+    revenue += convert(t.totalRevenue, currency)
+    totalImpressions += t.totalImpressions
+    totalClicks += t.totalClicks
+    totalLinkClicks += t.totalLinkClicks
+    totalLandingPageViews += t.totalLandingPageViews
+    totalCheckouts += t.totalCheckouts
+    totalConversions += t.totalConversions
+  }
+  // Métricas derivadas — todas calculadas em cima de totalSpend/revenue/totalConversions reais
+  // (já na mesma moeda), sem nenhum multiplicador fixo (ver seção 34 do doc do projeto).
+  const profit = revenue - totalSpend
+  const roas = totalSpend > 0 ? revenue / totalSpend : null
+  const roi = totalSpend > 0 ? (profit / totalSpend) * 100 : null
+  const margin = revenue > 0 ? (profit / revenue) * 100 : null
+  const averageTicket = totalConversions > 0 ? revenue / totalConversions : null
+  // CPA (Custo por Aquisição) — quanto custou, em média, cada conversão. EPC (Earnings per Click /
+  // Receita por Clique) — quanto cada clique gerou de receita em média.
+  const cpa = totalConversions > 0 ? totalSpend / totalConversions : null
+  const epc = totalClicks > 0 ? revenue / totalClicks : null
+  return {
+    totalSpend,
+    revenue,
+    roas,
+    profit,
+    roi,
+    margin,
+    averageTicket,
+    cpa,
+    epc,
+    totalImpressions,
+    totalClicks,
+    totalLinkClicks,
+    totalLandingPageViews,
+    totalCheckouts,
+    totalConversions
+  }
+}
+
+// Receita por rótulo (país/hora/...) e por moeda de conta: { rótulo: { USD: 10, BRL: 5 } }.
+type RawBreakdown = Record<string, Record<string, number>>
+type BreakdownKey = 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'device'
+type RawBreakdowns = Record<BreakdownKey, RawBreakdown>
+const emptyBreakdowns = (): RawBreakdowns => ({
+  country: {},
+  hour: {},
+  weekday: {},
+  platform: {},
+  placement: {},
+  age: {},
+  device: {}
+})
+
+function deriveBreakdown(
+  raw: RawBreakdown,
+  convert: (value: number, currency: string) => number,
+  sorter: (a: BreakdownRow, b: BreakdownRow) => number
+): BreakdownRow[] {
+  return Object.entries(raw)
+    .map(([label, byCurrency]) => ({
+      label,
+      value: Object.entries(byCurrency).reduce((sum, [currency, v]) => sum + convert(v, currency), 0)
+    }))
+    .sort(sorter)
+}
+
+const byValueDesc = (a: BreakdownRow, b: BreakdownRow) => b.value - a.value
+const WEEKDAY_ORDER = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const AGE_ORDER = ['13-17', '18-24', '25-34', '35-44', '45-54', '55-64', '65+']
+
+type RawHourlyRow = HourlyFunnelRow & { currency: string }
+
 export default function DashboardPage() {
   const { accounts, isLoading: accountsLoading, refreshAccounts } = useApp()
-  const [metrics, setMetrics] = useState<DashboardMetrics>({
-    totalSpend: 0,
-    revenue: 0,
-    roas: null,
-    profit: 0,
-    roi: null,
-    margin: null,
-    averageTicket: null,
-    cpa: null,
-    epc: null,
-    totalImpressions: 0,
-    totalClicks: 0,
-    totalLinkClicks: 0,
-    totalLandingPageViews: 0,
-    totalCheckouts: 0,
-    totalConversions: 0
-  })
+  const [rawTotals, setRawTotals] = useState<Record<string, RawTotals>>({})
   
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false)
   // Período de data COMPARTILHADO com a tela Meta Business (lib/local-storage-cache.ts) —
@@ -86,6 +182,11 @@ export default function DashboardPage() {
     sharedDateFilter?.data.datePreset ? sharedDateFilter.data.customRange : undefined
   )
 
+  // Moeda de exibição (US$/R$). Os totais/breakdowns/horas são guardados na moeda de cada conta e
+  // convertidos aqui, na exibição (ver contexts/CurrencyContext.tsx).
+  const { convertMoney, formatMoney: formatCurrency } = useCurrency()
+  useCurrencyPeriod(datePreset, customRange)
+
   // Filtro por Conta de Anúncio — mesmo campo e mesmas opções ("Todas as Contas" + uma por
   // conta) usados no Meta Ads, pra padronizar. Vazio = agrega todas as contas habilitadas
   // (comportamento de antes, quando esse filtro não existia).
@@ -95,28 +196,65 @@ export default function DashboardPage() {
   // lib/facebook-batch-api.ts:createAccountInsightsBreakdownBatch). O valor exibido é
   // conversion_values (receita atribuída), a mesma métrica usada em "Vendas (Receita)" acima,
   // só que segmentada por dimensão.
-  const [countryBreakdown, setCountryBreakdown] = useState<BreakdownRow[]>([])
-  const [hourBreakdown, setHourBreakdown] = useState<BreakdownRow[]>([])
-  const [weekdayBreakdown, setWeekdayBreakdown] = useState<BreakdownRow[]>([])
   // Plataforma (Facebook/Instagram/Audience Network/Messenger), Posicionamento (Feed/Stories/
   // Reels/etc.) e Idade — mesmos breakdowns nativos, mesma rota (/insights-breakdown já retorna
   // os 6 num único fetch por conta).
-  const [platformBreakdown, setPlatformBreakdown] = useState<BreakdownRow[]>([])
-  const [placementBreakdown, setPlacementBreakdown] = useState<BreakdownRow[]>([])
-  const [ageBreakdown, setAgeBreakdown] = useState<BreakdownRow[]>([])
   // Mobile vs. Desktop — device_platform, único breakdown de dispositivo que a Meta suporta
   // sozinho (impression_device precisaria combinar com publisher_platform, mas o pedido aqui foi
   // especificamente a visão simples Mobile/Desktop).
-  const [deviceBreakdown, setDeviceBreakdown] = useState<BreakdownRow[]>([])
+  const [rawBreakdowns, setRawBreakdowns] = useState<RawBreakdowns>(emptyBreakdowns)
   const [breakdownsLoading, setBreakdownsLoading] = useState<boolean>(false)
   // "Horas sem Venda": gasto/vendas/receita por dia e por hora, já em horário de Brasília (ver
   // /api/meta-business/hourly-funnel e components/dashboard/HoursWithoutSalesChart.tsx).
-  const [hourlyRows, setHourlyRows] = useState<HourlyFunnelRow[]>([])
+  const [rawHourlyRows, setRawHourlyRows] = useState<RawHourlyRow[]>([])
   const [hourlyLoading, setHourlyLoading] = useState<boolean>(false)
   const [hourlyFlags, setHourlyFlags] = useState<{ timezoneWarning: boolean; incomplete: boolean }>({
     timezoneWarning: false,
     incomplete: false
   })
+
+  const metrics = useMemo(() => deriveMetrics(rawTotals, convertMoney), [rawTotals, convertMoney])
+  const countryBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.country, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  const hourBreakdown = useMemo(
+    () => deriveBreakdown(rawBreakdowns.hour, convertMoney, (a, b) => parseInt(a.label, 10) - parseInt(b.label, 10)),
+    [rawBreakdowns, convertMoney]
+  )
+  const weekdayBreakdown = useMemo(
+    () => deriveBreakdown(rawBreakdowns.weekday, convertMoney, (a, b) => WEEKDAY_ORDER.indexOf(a.label) - WEEKDAY_ORDER.indexOf(b.label)),
+    [rawBreakdowns, convertMoney]
+  )
+  const platformBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.platform, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  const placementBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.placement, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  // Idade ordena pela própria faixa (18-24, 25-34, ...) em vez de por valor, senão a leitura de
+  // "qual faixa cresce/qual cai" fica difícil ao trocar o período.
+  const ageBreakdown = useMemo(
+    () => deriveBreakdown(rawBreakdowns.age, convertMoney, (a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)),
+    [rawBreakdowns, convertMoney]
+  )
+  const deviceBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.device, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  // Horas sem Venda: converte gasto/receita de cada conta ANTES de somar por (dia, hora).
+  const hourlyRows = useMemo(() => {
+    const merged = new Map<string, HourlyFunnelRow>()
+    for (const row of rawHourlyRows) {
+      const { currency, ...base } = row
+      const converted: HourlyFunnelRow = {
+        ...base,
+        spend: convertMoney(base.spend, currency),
+        conversionValues: convertMoney(base.conversionValues, currency)
+      }
+      const key = `${converted.date}|${converted.hour}`
+      const existing = merged.get(key)
+      if (existing) {
+        existing.spend += converted.spend
+        existing.conversions += converted.conversions
+        existing.conversionValues += converted.conversionValues
+        existing.checkouts = (existing.checkouts || 0) + (converted.checkouts || 0)
+      } else {
+        merged.set(key, converted)
+      }
+    }
+    return Array.from(merged.values())
+  }, [rawHourlyRows, convertMoney])
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -136,16 +274,12 @@ export default function DashboardPage() {
       }
 
       // Buscar dados de todas as contas ativas
-      let totalSpend = 0
-      let totalRevenue = 0
-      let totalImpressions = 0
-      let totalClicks = 0
-      let totalLinkClicks = 0
-      let totalLandingPageViews = 0
-      let totalCheckouts = 0
-      let totalConversions = 0
+      const totalsByCurrency: Record<string, RawTotals> = {}
 
       for (const account of activeAccounts) {
+        const currency = (account.currency || 'USD').toUpperCase()
+        if (!totalsByCurrency[currency]) totalsByCurrency[currency] = emptyTotals()
+        const totals = totalsByCurrency[currency]
         try {
           // Buscar campanhas
           const campaignsResponse = await fetch(`/api/meta-business/campaigns?accountId=${account.id}&datePreset=${datePreset}${customRange ? `&since=${customRange.since}&until=${customRange.until}` : ''}`, {
@@ -160,14 +294,14 @@ export default function DashboardPage() {
             // "conversion_values" é o valor de compra que o Pixel/API de Conversões da Meta atribuiu
             // àquela campanha (mesmo campo já exibido em "Valor das Conversões" na aba Campanhas).
             campaigns.forEach((campaign: any) => {
-              totalSpend += campaign.spend || 0
-              totalRevenue += campaign.conversion_values || 0
-              totalImpressions += campaign.impressions || 0
-              totalClicks += campaign.clicks || 0
-              totalLinkClicks += campaign.inline_link_clicks || 0
-              totalLandingPageViews += campaign.landing_page_view || 0
-              totalCheckouts += campaign.initiate_checkout || 0
-              totalConversions += campaign.conversions || 0
+              totals.totalSpend += campaign.spend || 0
+              totals.totalRevenue += campaign.conversion_values || 0
+              totals.totalImpressions += campaign.impressions || 0
+              totals.totalClicks += campaign.clicks || 0
+              totals.totalLinkClicks += campaign.inline_link_clicks || 0
+              totals.totalLandingPageViews += campaign.landing_page_view || 0
+              totals.totalCheckouts += campaign.initiate_checkout || 0
+              totals.totalConversions += campaign.conversions || 0
             })
           }
         } catch (error) {
@@ -175,38 +309,7 @@ export default function DashboardPage() {
         }
       }
 
-      // Métricas derivadas — todas calculadas em cima de totalSpend/totalRevenue/totalConversions
-      // reais, sem nenhum multiplicador fixo (ver seção 34 do doc do projeto).
-      const revenue = totalRevenue
-      const profit = revenue - totalSpend
-      const roas = totalSpend > 0 ? revenue / totalSpend : null
-      const roi = totalSpend > 0 ? (profit / totalSpend) * 100 : null
-      const margin = revenue > 0 ? (profit / revenue) * 100 : null
-      const averageTicket = totalConversions > 0 ? revenue / totalConversions : null
-      // CPA (Custo por Aquisição) — quanto custou, em média, cada conversão. EPC (Earnings per
-      // Click / Receita por Clique) — quanto cada clique gerou de receita em média. Ambos nativos:
-      // só dividem totalSpend/revenue reais já calculados acima, sem nenhuma métrica nova buscada
-      // da Meta.
-      const cpa = totalConversions > 0 ? totalSpend / totalConversions : null
-      const epc = totalClicks > 0 ? revenue / totalClicks : null
-
-      setMetrics({
-        totalSpend,
-        revenue,
-        roas,
-        profit,
-        roi,
-        margin,
-        averageTicket,
-        cpa,
-        epc,
-        totalImpressions,
-        totalClicks,
-        totalLinkClicks,
-        totalLandingPageViews,
-        totalCheckouts,
-        totalConversions
-      })
+      setRawTotals(totalsByCurrency)
       
     } catch (error) {
       console.error('Error fetching dashboard data:', error)
@@ -226,21 +329,19 @@ export default function DashboardPage() {
       : accounts
 
     if (activeAccounts.length === 0) {
-      setCountryBreakdown([])
-      setHourBreakdown([])
-      setWeekdayBreakdown([])
+      setRawBreakdowns(emptyBreakdowns())
       return
     }
 
     setBreakdownsLoading(true)
     try {
-      const countryTotals = new Map<string, number>()
-      const hourTotals = new Map<string, number>()
-      const weekdayTotals = new Map<string, number>()
-      const platformTotals = new Map<string, number>()
-      const placementTotals = new Map<string, number>()
-      const ageTotals = new Map<string, number>()
-      const deviceTotals = new Map<string, number>()
+      const acc = emptyBreakdowns()
+      const addTo = (dim: BreakdownKey, rows: any[] | undefined, currency: string) => {
+        for (const row of rows || []) {
+          const bucket = (acc[dim][row.label] ||= {})
+          bucket[currency] = (bucket[currency] || 0) + (row.conversionValues || 0)
+        }
+      }
 
       await Promise.all(
         activeAccounts.map(async (account) => {
@@ -251,78 +352,21 @@ export default function DashboardPage() {
             )
             if (!response.ok) return
             const data = await response.json()
-
-            for (const row of data.country || []) {
-              countryTotals.set(row.label, (countryTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
-            for (const row of data.hour || []) {
-              hourTotals.set(row.label, (hourTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
-            for (const row of data.weekday || []) {
-              weekdayTotals.set(row.label, (weekdayTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
-            for (const row of data.platform || []) {
-              platformTotals.set(row.label, (platformTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
-            for (const row of data.placement || []) {
-              placementTotals.set(row.label, (placementTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
-            for (const row of data.age || []) {
-              ageTotals.set(row.label, (ageTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
-            for (const row of data.device || []) {
-              deviceTotals.set(row.label, (deviceTotals.get(row.label) || 0) + (row.conversionValues || 0))
-            }
+            const currency = (account.currency || 'USD').toUpperCase()
+            addTo('country', data.country, currency)
+            addTo('hour', data.hour, currency)
+            addTo('weekday', data.weekday, currency)
+            addTo('platform', data.platform, currency)
+            addTo('placement', data.placement, currency)
+            addTo('age', data.age, currency)
+            addTo('device', data.device, currency)
           } catch (error) {
             console.error(`Error fetching breakdowns for account ${account.id}:`, error)
           }
         })
       )
 
-      setCountryBreakdown(
-        Array.from(countryTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => b.value - a.value)
-      )
-
-      const hourOrder = (label: string) => parseInt(label, 10)
-      setHourBreakdown(
-        Array.from(hourTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => hourOrder(a.label) - hourOrder(b.label))
-      )
-
-      const WEEKDAY_ORDER = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-      setWeekdayBreakdown(
-        Array.from(weekdayTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => WEEKDAY_ORDER.indexOf(a.label) - WEEKDAY_ORDER.indexOf(b.label))
-      )
-
-      setPlatformBreakdown(
-        Array.from(platformTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => b.value - a.value)
-      )
-      setPlacementBreakdown(
-        Array.from(placementTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => b.value - a.value)
-      )
-      // Idade ordena pela própria faixa (18-24, 25-34, ...) em vez de por valor, senão a leitura
-      // de "qual faixa cresce/qual cai" fica difícil ao trocar o período.
-      const AGE_ORDER = ['13-17', '18-24', '25-34', '35-44', '45-54', '55-64', '65+']
-      setAgeBreakdown(
-        Array.from(ageTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label))
-      )
-
-      setDeviceBreakdown(
-        Array.from(deviceTotals.entries())
-          .map(([label, value]) => ({ label, value }))
-          .sort((a, b) => b.value - a.value)
-      )
+      setRawBreakdowns(acc)
     } finally {
       setBreakdownsLoading(false)
     }
@@ -337,13 +381,13 @@ export default function DashboardPage() {
       : accounts
 
     if (activeAccounts.length === 0) {
-      setHourlyRows([])
+      setRawHourlyRows([])
       return
     }
 
     setHourlyLoading(true)
     try {
-      const merged = new Map<string, HourlyFunnelRow>()
+      const merged = new Map<string, RawHourlyRow>()
       let timezoneWarning = false
       let incomplete = false
 
@@ -365,8 +409,11 @@ export default function DashboardPage() {
               return
             }
             if (data.rows.length > 0 && !data.timezone) timezoneWarning = true
+            // Soma só linhas da MESMA moeda aqui; a conversão para a moeda de exibição e a soma
+            // entre moedas diferentes acontecem em `hourlyRows` (useMemo), na exibição.
+            const currency = (account.currency || 'USD').toUpperCase()
             for (const row of data.rows as HourlyFunnelRow[]) {
-              const key = `${row.date}|${row.hour}`
+              const key = `${currency}|${row.date}|${row.hour}`
               const existing = merged.get(key)
               if (existing) {
                 existing.spend += row.spend
@@ -374,7 +421,7 @@ export default function DashboardPage() {
                 existing.conversionValues += row.conversionValues
                 existing.checkouts = (existing.checkouts || 0) + (row.checkouts || 0)
               } else {
-                merged.set(key, { ...row })
+                merged.set(key, { ...row, currency })
               }
             }
           } catch (error) {
@@ -384,7 +431,7 @@ export default function DashboardPage() {
         })
       )
 
-      setHourlyRows(Array.from(merged.values()))
+      setRawHourlyRows(Array.from(merged.values()))
       setHourlyFlags({ timezoneWarning, incomplete })
     } finally {
       setHourlyLoading(false)
@@ -415,35 +462,13 @@ export default function DashboardPage() {
       void Promise.resolve(fetchBreakdownDataRef.current()).then(() => fetchHourlyDataRef.current())
       return
     }
-    setHourlyRows([])
-    setCountryBreakdown([])
-    setHourBreakdown([])
-    setWeekdayBreakdown([])
-    setPlatformBreakdown([])
-    setPlacementBreakdown([])
-    setAgeBreakdown([])
-    setDeviceBreakdown([])
+    setRawHourlyRows([])
+    setRawBreakdowns(emptyBreakdowns())
     // Nenhuma conta conectada (ex.: usuário removeu todos os perfis em Integrações) — zera as
     // métricas em vez de deixar os últimos valores buscados nesta mesma sessão presos na tela.
     // Mesmo bug de interferência já corrigido na tela Meta Business (ver seção 41 do doc do
     // projeto), aplicado aqui por consistência.
-    setMetrics({
-      totalSpend: 0,
-      revenue: 0,
-      roas: null,
-      profit: 0,
-      roi: null,
-      margin: null,
-      averageTicket: null,
-      cpa: null,
-      epc: null,
-      totalImpressions: 0,
-      totalClicks: 0,
-      totalLinkClicks: 0,
-      totalLandingPageViews: 0,
-      totalCheckouts: 0,
-      totalConversions: 0
-    })
+    setRawTotals({})
   }, [accounts, datePreset, customRange, selectedAccountId])
 
   const handleRefresh = useDebounce('dashboard-refresh', async () => {
@@ -481,13 +506,6 @@ export default function DashboardPage() {
     window.addEventListener('storage', handleStorage)
     return () => window.removeEventListener('storage', handleStorage)
   }, [])
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value)
-  }
 
   const formatPercentage = (value: number | null) => {
     if (value === null) return 'N/A'
@@ -558,6 +576,13 @@ export default function DashboardPage() {
                     onDatePresetChange={handleDatePresetChange}
                     onCustomRangeChange={handleCustomRangeChange}
                   />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                    Moeda
+                  </label>
+                  <CurrencySelector />
                 </div>
               </div>
 

@@ -6,6 +6,7 @@ import FacebookSDK from '@/components/providers/FacebookSDK'
 import VmetricsTooltip from '@/components/providers/VmetricsTooltip'
 import { AppProvider } from '@/contexts/AppContext'
 import { DateProvider } from '@/contexts/DateContext'
+import { CurrencyProvider } from '@/contexts/CurrencyContext'
 import { SidebarProvider } from '@/contexts/SidebarContext'
 
 // Jura é a fonte principal de toda a interface (design system do vmetrics) — ver
@@ -43,6 +44,7 @@ export default function RootLayout({
           {/* Estado do drawer mobile da Sidebar (ver contexts/SidebarContext.tsx) — precisa
               envolver toda a árvore porque Sidebar e PageHeader são componentes irmãos,
               renderizados independentemente em cada página (não há layout aninhado por rota). */}
+          <CurrencyProvider>
           <SidebarProvider>
             <FacebookSDK />
             <VmetricsTooltip />
@@ -58,6 +60,7 @@ export default function RootLayout({
               }}
             />
           </SidebarProvider>
+          </CurrencyProvider>
         </AppProvider>
       </body>
     </html>

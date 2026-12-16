@@ -41,6 +41,8 @@ import {
   MetaBusinessStats
 } from '@/lib/types'
 import { useApp } from '@/contexts/AppContext'
+import { useCurrency, useCurrencyPeriod } from '@/contexts/CurrencyContext'
+import CurrencySelector from '@/components/layout/CurrencySelector'
 import { useDebounce } from '@/lib/debounce'
 import {
   readLocalCache,
@@ -111,6 +113,11 @@ export default function MetaBusinessPage() {
   const [customRange, setCustomRange] = useState<DateRange | undefined>(() =>
     sharedDateFilter?.data.datePreset ? sharedDateFilter.data.customRange : cachedMetaBusiness?.data.customRange
   )
+  // Moeda de exibição (US$/R$): o estado abaixo fica SEMPRE na moeda nativa de cada conta (é o que
+  // os editores de orçamento/lance enviam à Meta); a conversão só acontece na hora de renderizar
+  // as tabelas (displayAccounts/displayCampaigns/... mais abaixo), item a item.
+  const { convertItem, currencyOfAccount } = useCurrency()
+  useCurrencyPeriod(datePreset, customRange)
   const [accounts, setAccounts] = useState<MetaAccount[]>(() => cachedMetaBusiness?.data.accounts || [])
   const [campaigns, setCampaigns] = useState<MetaCampaign[]>(() => cachedMetaBusiness?.data.campaigns || [])
   const [adSets, setAdSets] = useState<MetaAdSet[]>(() => cachedMetaBusiness?.data.adSets || [])
@@ -1144,6 +1151,13 @@ export default function MetaBusinessPage() {
     return true
   })
 
+  // Versões convertidas para a moeda de exibição — só estas vão para as tabelas. Cada item é
+  // convertido pela moeda da PRÓPRIA conta antes de a tabela somar o rodapé de totais.
+  const displayAccounts = filteredAccounts.map(a => convertItem(a, currencyOfAccount(a.id)))
+  const displayCampaigns = filteredCampaigns.map(c => convertItem(c))
+  const displayAdSets = filteredAdSets.map(a => convertItem(a))
+  const displayAds = filteredAds.map(a => convertItem(a))
+
   // Só bloqueia a tela inteira com o spinner se não houver NADA em cache para mostrar
   // (nem contas do Facebook, nem dados salvos do Meta Business de uma visita anterior).
   // Caso contrário, mostra os dados salvos imediatamente e atualiza em segundo plano
@@ -1302,6 +1316,7 @@ export default function MetaBusinessPage() {
                       <Clock className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                     </button>
                   )}
+                  <CurrencySelector />
                   <MetaBusinessMetricsSelector
                     selectedMetricIds={selectedMetricIds}
                     onSave={handleMetricsChange}
@@ -1416,7 +1431,7 @@ export default function MetaBusinessPage() {
                     </div>
                   ) : (
                     <AccountsTable
-                      accounts={filteredAccounts}
+                      accounts={displayAccounts}
                       metrics={metricsByTab.accounts}
                       showMetrics={true}
                     />
@@ -1431,7 +1446,7 @@ export default function MetaBusinessPage() {
                     </div>
                   ) : (
                     <CampaignsTable
-                      campaigns={filteredCampaigns}
+                      campaigns={displayCampaigns}
                       selectedCampaigns={selectedCampaigns}
                       onSelectionChange={setSelectedCampaigns}
                       onStatusToggle={handleToggleStatus}
@@ -1454,7 +1469,7 @@ export default function MetaBusinessPage() {
                   ) : (
                     <>
                     <AdSetsTable
-                      adSets={filteredAdSets}
+                      adSets={displayAdSets}
                       selectedAdSets={selectedAdSets}
                       onSelectionChange={setSelectedAdSets}
                       onStatusToggle={handleToggleStatus}
@@ -1479,7 +1494,7 @@ export default function MetaBusinessPage() {
                   ) : (
                     <>
                     <AdsTable
-                      ads={filteredAds}
+                      ads={displayAds}
                       selectedAds={selectedAds}
                       onSelectionChange={setSelectedAds}
                       onStatusToggle={handleToggleStatus}

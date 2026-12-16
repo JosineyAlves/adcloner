@@ -5,6 +5,7 @@ import { AlertCircle } from 'lucide-react'
 import { MetaAccount } from '@/lib/types'
 import { MetricConfig } from '@/lib/metrics-config'
 import { useTableSort } from '@/hooks/useTableSort'
+import { useCurrency } from '@/contexts/CurrencyContext'
 
 interface AccountsTableProps {
   accounts: MetaAccount[]
@@ -30,16 +31,9 @@ export default function AccountsTable({
   showMetrics = false
 }: AccountsTableProps) {
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value)
-  }
-
-  const formatNumber = (value: number) => {
-    return new Intl.NumberFormat('en-US').format(value)
-  }
+  // Moeda de exibição (US$/R$) escolhida no seletor — ver contexts/CurrencyContext.tsx. Os itens que
+  // chegam aqui já vêm convertidos (item a item, antes de somar os totais).
+  const { formatMoney: formatCurrency, formatCount: formatNumber, activeCurrency } = useCurrency()
 
   const formatPercentage = (value: number) => {
     return `${value.toFixed(2)}%`

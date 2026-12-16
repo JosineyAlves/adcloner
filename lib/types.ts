@@ -11,6 +11,8 @@ export interface FacebookAccount {
   profileName?: string
   profileEmail?: string
   profileId?: string
+  // Moeda da conta de anúncio (ex.: 'USD', 'BRL') — usada para converter métricas na exibição.
+  currency?: string
   createdAt: string
   updatedAt: string
 }
@@ -215,6 +217,12 @@ export interface MetaCampaign {
   effective_status: 'ACTIVE' | 'PAUSED' | 'ARCHIVED' | 'CAMPAIGN_PAUSED' | 'CAMPAIGN_ARCHIVED'
   daily_budget?: number
   lifetime_budget?: number
+  // Preenchidos só na exibição (ver lib/display-currency.ts): moeda da conta e os valores EDITÁVEIS
+  // na moeda nativa — os campos monetários acima podem estar convertidos para a moeda exibida.
+  original_currency?: string
+  native_daily_budget?: number
+  native_lifetime_budget?: number
+  native_bid_amount?: number
   budget_type: 'daily' | 'lifetime'
   advantage_campaign_budget: boolean
   created_time: string
@@ -303,6 +311,12 @@ export interface MetaAdSet {
   effective_status: 'ACTIVE' | 'PAUSED' | 'ARCHIVED' | 'CAMPAIGN_PAUSED' | 'CAMPAIGN_ARCHIVED'
   daily_budget?: number
   lifetime_budget?: number
+  // Preenchidos só na exibição (ver lib/display-currency.ts): moeda da conta e os valores EDITÁVEIS
+  // na moeda nativa — os campos monetários acima podem estar convertidos para a moeda exibida.
+  original_currency?: string
+  native_daily_budget?: number
+  native_lifetime_budget?: number
+  native_bid_amount?: number
   budget_type: 'daily' | 'lifetime'
   bid_amount?: number
   // Estratégia de lance do conjunto — só COST_CAP e LOWEST_COST_WITH_BID_CAP usam bid_amount

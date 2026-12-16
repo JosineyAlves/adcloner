@@ -30,7 +30,7 @@ const PUBLIC_ROUTE_REGEX = /^\/(login|register|auth)(\/|$)/
 function sameAccountList(a: FacebookAccount[], b: FacebookAccount[]): boolean {
   return (
     a.length === b.length &&
-    a.every((acc, i) => acc.id === b[i].id && acc.name === b[i].name && acc.status === b[i].status)
+    a.every((acc, i) => acc.id === b[i].id && acc.name === b[i].name && acc.status === b[i].status && acc.currency === b[i].currency)
   )
 }
 
@@ -122,6 +122,7 @@ export function AppProvider({ children }: AppProviderProps) {
               pages: [],
               pixels: [],
               profileName: acc.connectionFbUserName || undefined,
+              currency: acc.currency ? String(acc.currency).toUpperCase() : 'USD',
               // lastSyncedAt não existe mais (era só do pipeline de sync removido, nunca
               // populada por nada hoje) — createdAt/updatedAt aqui nunca foram lidos em nenhuma
               // tela mesmo antes disso, mas mantidos por ora só pra não mudar o shape de
