@@ -49,7 +49,7 @@ export default function CurrencySelector() {
     return isFinite(n) ? n : NaN
   }
 
-  const label = activeCurrency === 'BRL' ? 'R$' : activeCurrency === 'USD' ? 'US$' : activeCurrency
+  const label = activeCurrency
   const warning = missingCurrencies.length > 0
   const brl = displayCurrency === 'BRL'
 
@@ -70,14 +70,12 @@ export default function CurrencySelector() {
           <Coins className="w-4 h-4 text-gray-500 dark:text-gray-400" />
         )}
         <span className="font-medium">{label}</span>
-        {isConverting && <span className="hidden sm:inline text-xs text-gray-500 dark:text-gray-400">convertido</span>}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-72 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-lg text-sm text-gray-700 dark:text-gray-200">
-          <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Exibir valores em</div>
+        <div className="absolute right-0 z-50 mt-2 w-64 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-lg text-sm text-gray-700 dark:text-gray-200">
           <div className="grid grid-cols-2 gap-1 rounded-md bg-gray-100 dark:bg-gray-700 p-1">
-            {(['USD', 'BRL'] as const).map((c) => (
+            {(['BRL', 'USD'] as const).map((c) => (
               <button
                 key={c}
                 type="button"
@@ -88,7 +86,7 @@ export default function CurrencySelector() {
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
                 }`}
               >
-                {c === 'USD' ? 'Dólar (US$)' : 'Real (R$)'}
+                {c}
               </button>
             ))}
           </div>
@@ -96,7 +94,7 @@ export default function CurrencySelector() {
           {brl && (
             <div className="mt-4 space-y-3">
               <div>
-                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Cotação do dólar</div>
+                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Cotação</div>
                 <div className="grid grid-cols-2 gap-1 rounded-md bg-gray-100 dark:bg-gray-700 p-1">
                   {(['auto', 'manual'] as const).map((m) => (
                     <button
@@ -130,21 +128,10 @@ export default function CurrencySelector() {
                     <span className="text-gray-500 dark:text-gray-400">R$</span>
                   </div>
                 )}
-                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  {usdToBrl
-                    ? usdToBrl.manual
-                      ? `Usando a cotação manual de R$ ${usdToBrl.base.toFixed(4).replace('.', ',')}.`
-                      : `Média do período: R$ ${usdToBrl.base.toFixed(4).replace('.', ',')}${usdToBrl.asOf ? ` (última cotação em ${usdToBrl.asOf.split('-').reverse().join('/')})` : ''}.`
-                    : rateMode === 'manual'
-                    ? 'Informe a cotação para converter.'
-                    : ratesLoading
-                    ? 'Buscando cotação...'
-                    : 'Cotação indisponível agora.'}
-                </p>
               </div>
 
               <div>
-                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Ajuste (IOF/spread)</div>
+                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Ajuste</div>
                 <div className="flex items-center gap-2">
                   <input
                     inputMode="decimal"
@@ -157,13 +144,8 @@ export default function CurrencySelector() {
                     }}
                     className="w-20 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
-                  <span className="text-gray-500 dark:text-gray-400">% a mais sobre o valor convertido</span>
+                  <span className="text-gray-500 dark:text-gray-400">%</span>
                 </div>
-                {usdToBrl && adjustPct !== 0 && (
-                  <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                    Cotação efetiva: R$ {usdToBrl.effective.toFixed(4).replace('.', ',')} por US$ 1.
-                  </p>
-                )}
               </div>
             </div>
           )}
@@ -177,9 +159,6 @@ export default function CurrencySelector() {
             </p>
           )}
 
-          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            A conversão é só visual. Orçamento e lance continuam na moeda da conta de anúncio, e nada muda no que é enviado à Meta.
-          </p>
         </div>
       )}
     </div>
