@@ -22,10 +22,13 @@ import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import { useTableSort } from '@/hooks/useTableSort'
 import { useCurrency } from '@/contexts/CurrencyContext'
+import LastUpdatesCell, { ChangeSnapshot } from './LastUpdatesCell'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
 import toast from 'react-hot-toast'
 
 interface CampaignsTableProps {
+  // Registros da coluna "Últ. atualização" por id (ver LastUpdatesCell)
+  changeSnapshots?: Record<string, ChangeSnapshot[]>
   campaigns: MetaCampaign[]
   selectedCampaigns: Set<string>
   onSelectionChange: (selected: Set<string>) => void
@@ -56,7 +59,8 @@ export default function CampaignsTable({
   onBulkStatusUpdate,
   filterToSelectedOnly = false,
   metrics = [],
-  showMetrics = false
+  showMetrics = false,
+  changeSnapshots
 }: CampaignsTableProps) {
   
   // Debug: verificar métricas recebidas
@@ -250,7 +254,7 @@ export default function CampaignsTable({
                           />
                         </th>
                         {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                          const metricColWidth = getWidth(metric.id, 150)
+                          const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
                           return (
                             <th
                               key={metric.id}
@@ -350,7 +354,7 @@ export default function CampaignsTable({
                 />
               </th>
               {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                const metricColWidth = getWidth(metric.id, 150)
+                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
                 return (
                   <th
                     key={metric.id}
@@ -467,12 +471,21 @@ export default function CampaignsTable({
                   />
                 </td>
                 {showMetrics && metrics.filter(m => m.visible).map((metric) => {
+                  const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
+                  // "Últ. atualização": registros do instante de cada alteração feita pelo vmetrics.
+                  if (metric.id === 'last_updates') {
+                    return (
+                      <td key={metric.id} className="px-4 py-2 align-top" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
+                        <LastUpdatesCell snapshots={changeSnapshots?.[campaign.id]} />
+                      </td>
+                    )
+                  }
+
                   // MetaCampaign não tem campo `campaign_id` próprio — a campanha É o `id`. Os
                   // outros 3 níveis (conjunto/anúncio) já têm `campaign_id` como campo real
                   // (referência ao pai), então essa troca só é necessária aqui.
                   const value = metric.id === 'campaign_id' ? campaign.id : (campaign as any)[metric.id]
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
-                  const metricColWidth = getWidth(metric.id, 150)
                   return (
                     <td key={metric.id} className="px-4 py-3 text-sm text-gray-900 dark:text-white whitespace-nowrap" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
                       {formattedValue}
@@ -499,7 +512,7 @@ export default function CampaignsTable({
                 {totalBudget > 0 ? formatCurrency(totalBudget) : '-'}
               </td>
               {showMetrics && visibleMetrics.map((metric, index) => {
-                const metricColWidth = getWidth(metric.id, 150)
+                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
                 return (
                   <td key={metric.id} className="sticky bottom-0 z-10 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
                     {metricTotals[index] === null ? '-' : formatMetricValue(metricTotals[index], metric.type, metric.id)}

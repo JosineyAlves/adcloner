@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horas sem venda</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #fcfcfb; --card: #ffffff; --line: #e4e3df; --grid: #efeeea;
+    --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #8a8983;
+    --cost: #eb6834; --rev: #2a78d6; --zone: rgba(235,104,52,.09); --zone-line: rgba(235,104,52,.5);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface: #131312; --card: #1a1a19; --line: #2e2e2c; --grid: #242422;
+      --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86;
+      --cost: #d95926; --rev: #3987e5; --zone: rgba(217,89,38,.14); --zone-line: rgba(217,89,38,.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #131312; --card: #1a1a19; --line: #2e2e2c; --grid: #242422;
+    --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #8f8e86;
+    --cost: #d95926; --rev: #3987e5; --zone: rgba(217,89,38,.14); --zone-line: rgba(217,89,38,.6);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--ink-2); margin: 0 0 14px; font-size: 13px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink-2); margin-left: 6px; vertical-align: middle; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+  .seg button { all: unset; cursor: pointer; padding: 6px 12px; font-size: 13px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  .seg button:focus-visible { outline: 2px solid var(--rev); outline-offset: -2px; }
+  .legend { display: flex; gap: 14px; margin-left: auto; font-size: 13px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .kpi .l { font-size: 12px; color: var(--ink-2); }
+  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .s { font-size: 12px; color: var(--ink-3); }
+  .chart { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 12px 10px; margin-bottom: 14px; }
+  .ctitle { font-size: 12px; color: var(--ink-2); margin: 0 0 6px 0; display: flex; justify-content: space-between; gap: 8px; }
+  .plot { position: relative; margin-top: 30px; }
+  .cols { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); position: relative; z-index: 1; }
+  .col { position: relative; height: 250px; cursor: default; }
+  .col:hover { background: var(--grid); }
+  .col .half { position: absolute; left: 0; right: 0; height: 50%; display: flex; justify-content: center; }
+  .col .up { top: 0; align-items: flex-end; }
+  .col .down { bottom: 0; align-items: flex-start; }
+  .bar { width: 62%; max-width: 26px; transition: height .25s ease; }
+  .bar.rev { background: var(--rev); border-radius: 4px 4px 0 0; }
+  .bar.cost { background: var(--cost); border-radius: 0 0 4px 4px; }
+  .col.dim { opacity: .38; }
+  .mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--ink-3); opacity: .6; z-index: 2; pointer-events: none; }
+  .ylab { position: absolute; left: 0; font-size: 10px; color: var(--ink-3); z-index: 3; pointer-events: none; background: var(--card); padding: 0 3px; border-radius: 3px; }
+  .zone { position: absolute; top: 0; bottom: 0; background: var(--zone); border-left: 1px dashed var(--zone-line); border-right: 1px dashed var(--zone-line); pointer-events: none; z-index: 0; }
+  .zlab { position: absolute; top: -2px; transform: translateY(-100%); font-size: 11px; color: var(--ink); background: var(--card); border: 1px solid var(--zone-line); border-radius: 99px; padding: 0 8px; white-space: nowrap; z-index: 4; pointer-events: none; }
+  .cutline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink); pointer-events: none; z-index: 5; transition: left .15s; }
+  .cutline span { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface); font-size: 11px; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+  .hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); white-space: nowrap; margin-top: 4px; font-size: 11px; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+  .roiwrap { margin-top: 28px; }
+  .roiplot { position: relative; height: 110px; }
+  .roiplot svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }
+  .cut { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .cut-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .cut input[type=range] { flex: 1 1 220px; accent-color: var(--rev); }
+  .cut-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .cut-box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .cut-box b { display: block; font-size: 12px; color: var(--ink-2); font-weight: 600; margin-bottom: 2px; }
+  .cut-box span { font-variant-numeric: tabular-nums; }
+  .tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12px; padding: 8px 10px; border-radius: 8px; max-width: 250px; display: none; font-variant-numeric: tabular-nums; }
+  .note { font-size: 12px; color: var(--ink-2); margin-top: 12px; }
+  .note b { color: var(--ink); }
+  @media (max-width: 640px) {
+    .kpis { grid-template-columns: 1fr; }
+    .cut-grid { grid-template-columns: 1fr; }
+    .legend { margin-left: 0; }
+    .col { height: 210px; }
+    .hours span:not(:nth-child(3n+1)) { visibility: hidden; }
+    .zlab .full { display: none; }
+  }
+  @media (min-width: 641px) { .zlab .short { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Horas sem venda <span class="badge">ilustração v2 · dados reais</span></h1>
+  <p class="sub">CA01, CA02 e CA03 · horário de Brasília · gasto, receita e ROI totais já existem no Dashboard, aqui fica só o que é novo: <b>em que horas o gasto não vira venda</b>.</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Período">
+      <button id="p-week" aria-pressed="true">28–31 out</button>
+      <button id="p-today" aria-pressed="false">Hoje (31/10)</button>
+    </div>
+    <div class="seg" role="group" aria-label="Modo">
+      <button id="m-hour" aria-pressed="true">Por hora</button>
+      <button id="m-acc" aria-pressed="false">Acumulado</button>
+    </div>
+    <div class="legend"><span><i style="background:var(--rev)"></i>Receita (para cima)</span><span><i style="background:var(--cost)"></i>Gasto (para baixo)</span></div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="chart">
+    <p class="ctitle"><span id="ctitle">Receita e gasto de cada hora do dia</span><span>00h → 23h</span></p>
+    <div class="plot" id="plot">
+      <div class="cols" id="cols"></div>
+      <div class="mid"></div>
+    </div>
+    <div class="hours" id="hours"></div>
+
+    <div class="roiwrap">
+      <p class="ctitle"><span>ROI acumulado do dia, hora a hora</span><span id="roimax"></span></p>
+      <div class="roiplot" id="roiplot"></div>
+    </div>
+  </div>
+
+  <div class="cut">
+    <div class="cut-top">
+      <label for="cut"><b>Corte:</b> até as <b id="cutlbl">11h</b></label>
+      <input id="cut" type="range" min="0" max="23" step="1" value="11" aria-label="Hora de corte">
+    </div>
+    <div class="cut-grid" id="cutgrid"></div>
+  </div>
+  <div class="tip" id="tip"></div>
+
+  <p class="note"><b>Faixas sombreadas</b> = 3 horas seguidas ou mais com gasto e nenhuma venda. <b>Corte</b> = divide o dia numa hora e compara o ROI de antes e de depois.</p>
+</div>
+
+<script>
+const DATA = {"week": [[13.87, 0, 0], [8.53, 0, 0], [10.24, 0, 0], [9.84, 100, 1], [4.94, 100, 1], [7.89, 0, 0], [24.48, 0, 0], [31.03, 0, 0], [33.91, 0, 0], [37.3, 0, 0], [61.27, 200, 2], [35.1, 100, 1], [52.82, 0, 0], [39.73, 100, 1], [33.52, 0, 0], [52.08, 0, 0], [40.07, 0, 0], [31.95, 0, 0], [36.12, 0, 0], [24.43, 0, 0], [34.89, 100, 1], [35.61, 0, 0], [29.47, 0, 0], [11.79, 100, 1]], "today": [[0, 0, 0], [0, 0, 0], [9.3, 0, 0], [9.39, 100, 1], [3.56, 100, 1], [5.38, 0, 0], [13.98, 0, 0], [13.81, 0, 0], [9.65, 0, 0], [11.15, 0, 0], [19.78, 200, 2], [21.25, 100, 1], [25.0, 0, 0], [7.78, 0, 0], [9.32, 0, 0], [26.83, 0, 0], [25.75, 0, 0], [23.0, 0, 0], [12.34, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]};
+const AFTER = { week: { after: 261.08, total: 700.88 }, today: { after: 130.02, total: 247.27 } };
+let period = 'week', mode = 'hour', cut = 11;
+const $ = id => document.getElementById(id);
+const money = v => '$' + v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: v < 10 && v % 1 ? 2 : 0 });
+const money2 = v => '$' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const roiOf = (s, r) => s > 0 ? (r - s) / s * 100 : null;
+const fmtRoi = x => x === null ? '–' : (x >= 0 ? '▲ +' : '▼ −') + Math.abs(x).toFixed(0) + '%';
+const hh = h => String(h).padStart(2, '0') + 'h';
+const pctLeft = h => (h * 100 / 24) + '%';
+
+function zones(d) {
+  const out = []; let i = 0;
+  while (i < 24) {
+    if (d[i][0] > 0 && d[i][2] === 0) {
+      let j = i, sp = 0;
+      while (j < 24 && d[j][2] === 0 && d[j][0] > 0) { sp += d[j][0]; j++; }
+      if (j - i >= 3) out.push({ from: i, to: j - 1, spend: sp });
+      i = j;
+    } else i++;
+  }
+  return out;
+}
+
+function render() {
+  const d = DATA[period];
+  const totS = d.reduce((a, x) => a + x[0], 0), totR = d.reduce((a, x) => a + x[1], 0);
+  const A = AFTER[period];
+  const zs = zones(d); const big = zs.slice().sort((a, b) => b.spend - a.spend)[0];
+  const zsum = zs.reduce((a, z) => a + z.spend, 0);
+
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="l">Gasto após a última venda do dia</div><div class="v">${money(A.after)}</div><div class="s">${(A.after / A.total * 100).toFixed(0)}% do gasto do período veio depois da última venda do dia</div></div>
+    <div class="kpi"><div class="l">Gasto em faixas sem venda</div><div class="v">${money(zsum)}</div><div class="s">${zs.length} faixa${zs.length === 1 ? '' : 's'} de 3h+ seguidas · ${(zsum / totS * 100).toFixed(0)}% do gasto</div></div>
+    <div class="kpi"><div class="l">Maior faixa sem venda</div><div class="v">${big ? hh(big.from) + '–' + hh(big.to) : '–'}</div><div class="s">${big ? money(big.spend) + ' gastos, nenhuma venda' : 'nenhuma faixa'}</div></div>`;
+
+  let cs = 0, cr = 0; const acc = d.map(x => { cs += x[0]; cr += x[1]; return [cs, cr]; });
+  const maxV = mode === 'hour' ? Math.max(...d.map(x => Math.max(x[0], x[1]))) : Math.max(acc[23][0], acc[23][1]);
+  $('ctitle').textContent = mode === 'hour' ? 'Receita e gasto de cada hora do dia' : 'Receita e gasto somados da 00h até cada hora (funil crescente)';
+
+  // colunas
+  const cols = $('cols'); cols.innerHTML = '';
+  for (let h = 0; h < 24; h++) {
+    const s = mode === 'hour' ? d[h][0] : acc[h][0];
+    const r = mode === 'hour' ? d[h][1] : acc[h][1];
+    const c = document.createElement('div');
+    c.className = 'col' + (h > cut ? ' dim' : '');
+    c.innerHTML = `<div class="half up"><div class="bar rev" style="height:${r / maxV * 92}%"></div></div><div class="half down"><div class="bar cost" style="height:${s / maxV * 92}%"></div></div>`;
+    c.addEventListener('mousemove', e => tip(e, h, d, acc));
+    c.addEventListener('mouseleave', () => $('tip').style.display = 'none');
+    cols.appendChild(c);
+  }
+  const plot = $('plot');
+  plot.querySelectorAll('.zone,.zlab,.cutline,.ylab').forEach(e => e.remove());
+  zs.forEach(z => {
+    const el = document.createElement('div'); el.className = 'zone';
+    el.style.left = pctLeft(z.from); el.style.width = ((z.to - z.from + 1) * 100 / 24) + '%';
+    plot.appendChild(el);
+    const lab = document.createElement('div'); lab.className = 'zlab';
+    lab.style.left = `calc(${pctLeft(z.from)} + ${((z.to - z.from + 1) * 100 / 24) / 2}%)`; if (z.from === 0) { lab.style.left = '0'; lab.style.transform = 'translate(0, -100%)'; } else { lab.style.transform = 'translate(-50%, -100%)'; }
+    lab.innerHTML = `<span class="full">${hh(z.from)}–${hh(z.to)} · ${money(z.spend)} sem venda</span><span class="short">${money(z.spend)}</span>`;
+    plot.appendChild(lab);
+  });
+  const cl = document.createElement('div'); cl.className = 'cutline'; cl.style.left = pctLeft(cut + 1);
+  cl.innerHTML = `<span>corte ${hh(cut)}</span>`; plot.appendChild(cl);
+  const yl = (txt, top) => { const e = document.createElement('div'); e.className = 'ylab'; e.style.top = top; e.textContent = txt; plot.appendChild(e); };
+  yl(money(maxV) + ' ↑', '1px'); yl('↓ ' + money(maxV), 'calc(100% - 14px)');
+
+  $('hours').innerHTML = Array.from({ length: 24 }, (_, h) => `<span>${hh(h)}</span>`).join('');
+
+  // ROI acumulado (linha)
+  const rp = $('roiplot'); const W = rp.clientWidth || 800, H = 110, padT = 8, padB = 8;
+  const roi = acc.map(a => roiOf(a[0], a[1]));
+  const vals = roi.map(v => v === null ? 0 : v);
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const y = v => padT + (hi - v) / (hi - lo || 1) * (H - padT - padB);
+  const x = h => (h + 0.5) * W / 24;
+  const pts = vals.map((v, h) => `${x(h).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  $('roimax').textContent = `pico ${fmtRoi(hi)} às ${hh(vals.indexOf(hi))} · fim do dia ${fmtRoi(vals[23])}`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="ROI acumulado por hora">`;
+  svg += `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  svg += `<text x="2" y="${y(0) - 3}" font-size="10" fill="var(--ink-3)">ROI 0%</text>`;
+  zs.forEach(z => { svg += `<rect x="${z.from * W / 24}" y="0" width="${(z.to - z.from + 1) * W / 24}" height="${H}" fill="var(--zone)"/>`; });
+  svg += `<line x1="${(cut + 1) * W / 24}" x2="${(cut + 1) * W / 24}" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  svg += `<polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  vals.forEach((v, h) => { svg += `<circle cx="${x(h)}" cy="${y(v)}" r="${h === cut ? 5 : 3}" fill="${v >= 0 ? 'var(--rev)' : 'var(--cost)'}" stroke="var(--card)" stroke-width="2"/>`; });
+  svg += `</svg>`;
+  rp.innerHTML = svg;
+
+  // corte
+  const before = acc[cut], afterS = totS - before[0], afterR = totR - before[1];
+  $('cutlbl').textContent = hh(cut);
+  $('cutgrid').innerHTML = `
+    <div class="cut-box"><b>Até as ${hh(cut)}</b><span>Gasto ${money2(before[0])} · Receita ${money(before[1])} · ROI ${fmtRoi(roiOf(before[0], before[1]))}</span></div>
+    <div class="cut-box"><b>Depois das ${hh(cut)}</b><span>Gasto ${money2(afterS)} · Receita ${money(afterR)} · ROI ${fmtRoi(roiOf(afterS, afterR))}</span></div>`;
+}
+
+function tip(e, h, d, acc) {
+  const t = $('tip');
+  t.innerHTML = `<b>${hh(h)}–${hh((h + 1) % 24)}</b><br>Gasto na hora: ${money2(d[h][0])}<br>Receita na hora: ${money(d[h][1])} (${d[h][2]} ${d[h][2] === 1 ? 'venda' : 'vendas'})<br>Acumulado: ${money2(acc[h][0])} gasto · ${money(acc[h][1])} receita<br>ROI acumulado: ${fmtRoi(roiOf(acc[h][0], acc[h][1]))}`;
+  t.style.display = 'block';
+  t.style.left = Math.min(e.clientX + 14, window.innerWidth - 260) + 'px';
+  t.style.top = (e.clientY + 14) + 'px';
+}
+function setPressed(a, b, first) { $(a).setAttribute('aria-pressed', first); $(b).setAttribute('aria-pressed', !first); }
+$('p-week').onclick = () => { period = 'week'; setPressed('p-week', 'p-today', true); render(); };
+$('p-today').onclick = () => { period = 'today'; setPressed('p-week', 'p-today', false); render(); };
+$('m-hour').onclick = () => { mode = 'hour'; setPressed('m-hour', 'm-acc', true); render(); };
+$('m-acc').onclick = () => { mode = 'acc'; setPressed('m-hour', 'm-acc', false); render(); };
+$('cut').oninput = e => { cut = +e.target.value; render(); };
+window.addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>

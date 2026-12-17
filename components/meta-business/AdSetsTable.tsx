@@ -23,10 +23,13 @@ import ColumnResizeHandle from './ColumnResizeHandle'
 import MetricsColumn from './MetricsColumn'
 import { useTableSort } from '@/hooks/useTableSort'
 import { useCurrency } from '@/contexts/CurrencyContext'
+import LastUpdatesCell, { ChangeSnapshot } from './LastUpdatesCell'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
 import toast from 'react-hot-toast'
 
 interface AdSetsTableProps {
+  // Registros da coluna "Últ. atualização" por id (ver LastUpdatesCell)
+  changeSnapshots?: Record<string, ChangeSnapshot[]>
   adSets: MetaAdSet[]
   selectedAdSets: Set<string>
   onSelectionChange: (selected: Set<string>) => void
@@ -59,7 +62,8 @@ export default function AdSetsTable({
   onBulkStatusUpdate,
   filterToSelectedOnly = false,
   metrics = [],
-  showMetrics = false
+  showMetrics = false,
+  changeSnapshots
 }: AdSetsTableProps) {
   
   // Debug: verificar métricas recebidas
@@ -267,7 +271,7 @@ export default function AdSetsTable({
                   />
                 </th>
                 {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                  const metricColWidth = getWidth(metric.id, 150)
+                  const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
                   return (
                     <th
                       key={metric.id}
@@ -361,7 +365,7 @@ export default function AdSetsTable({
                 />
               </th>
               {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                const metricColWidth = getWidth(metric.id, 150)
+                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
                 return (
                   <th
                     key={metric.id}
@@ -484,7 +488,7 @@ export default function AdSetsTable({
                   )}
                 </td>
                 {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                  const metricColWidth = getWidth(metric.id, 150)
+                  const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
 
                   // "Limite de Lance" não é uma métrica formatada comum — é editável (mesmo
                   // BidEditor que já existia na coluna fixa, só que agora dentro do loop de
@@ -529,6 +533,15 @@ export default function AdSetsTable({
                     )
                   }
 
+                  // "Últ. atualização": registros do instante de cada alteração feita pelo vmetrics.
+                  if (metric.id === 'last_updates') {
+                    return (
+                      <td key={metric.id} className="px-4 py-2 align-top" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
+                        <LastUpdatesCell snapshots={changeSnapshots?.[adSet.id]} />
+                      </td>
+                    )
+                  }
+
                   const value = (adSet as any)[metric.id]
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
                   return (
@@ -551,7 +564,7 @@ export default function AdSetsTable({
                 {totalBudget > 0 ? formatCurrency(totalBudget) : '-'}
               </td>
               {showMetrics && visibleMetrics.map((metric, index) => {
-                const metricColWidth = getWidth(metric.id, 150)
+                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
                 return (
                   <td key={metric.id} className="sticky bottom-0 z-10 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
                     {metricTotals[index] === null ? '-' : formatMetricValue(metricTotals[index], metric.type, metric.id)}

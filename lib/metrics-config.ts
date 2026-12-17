@@ -375,6 +375,22 @@ export const ALL_METRICS: MetricConfig[] = [
     category: 'cost'
   },
 
+  // === ÚLT. ATUALIZAÇÃO ===
+  // Não é métrica da Meta: são os números do dia (gasto, lucro, vendas, ROI) no instante de cada
+  // alteração feita pelo vmetrics (orçamento, ligar/pausar, lance), guardados em
+  // change_snapshots (ver lib/change-snapshots.ts) — mesma ideia da coluna da Utmify. Só existe
+  // em Campanhas e Conjuntos (célula especial 'last_updates' nessas duas tabelas); opt-in como
+  // 'bid_amount' (fora de DEFAULT_METRIC_IDS).
+  {
+    id: 'last_updates',
+    label: 'Últ. Atualização',
+    description: 'Gasto, lucro, vendas e ROI do dia no momento das últimas alterações feitas pelo vmetrics (orçamento, ligar/pausar, lance). Só Campanhas e Conjuntos.',
+    type: 'text',
+    visible: false,
+    order: 34,
+    category: 'basic'
+  },
+
   // === IDENTIFICADOR ===
   // Já vem de graça em toda busca (campaign_id está em CAMPAIGN_ALWAYS_FIELDS/
   // ADSET_OR_AD_ALWAYS_FIELDS — ver lib/insights-fields.ts), só não era exposto como coluna. Tipo

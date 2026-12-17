@@ -43,6 +43,7 @@ import {
 import { useApp } from '@/contexts/AppContext'
 import { useCurrency, useCurrencyPeriod } from '@/contexts/CurrencyContext'
 import CurrencySelector from '@/components/layout/CurrencySelector'
+import type { ChangeSnapshot } from '@/components/meta-business/LastUpdatesCell'
 import { useDebounce } from '@/lib/debounce'
 import {
   readLocalCache,
@@ -218,6 +219,41 @@ export default function MetaBusinessPage() {
     () => buildMetricsFromIds(selectedMetricIds),
     [selectedMetricIds]
   )
+
+  // Coluna "Últ. atualização" (Campanhas e Conjuntos): números do instante de cada alteração feita
+  // pelo vmetrics, guardados em change_snapshots (ver lib/change-snapshots.ts). Só busca quando a
+  // coluna está visível; `snapshotsVersion` sobe depois de cada alteração para recarregar.
+  const [snapshotsVersion, setSnapshotsVersion] = useState(0)
+  const [campaignSnapshots, setCampaignSnapshots] = useState<Record<string, ChangeSnapshot[]>>({})
+  const [adSetSnapshots, setAdSetSnapshots] = useState<Record<string, ChangeSnapshot[]>>({})
+  const lastUpdatesVisible = metrics.some(m => m.id === 'last_updates' && m.visible)
+  const campaignIdsKey = campaigns.map(c => c.id).sort().join(',')
+  const adSetIdsKey = adSets.map(a => a.id).sort().join(',')
+  useEffect(() => {
+    if (!lastUpdatesVisible) return
+    let cancelled = false
+    const load = async (entityType: 'campaign' | 'adset', idsKey: string, setter: (v: Record<string, ChangeSnapshot[]>) => void) => {
+      if (!idsKey) return
+      try {
+        const res = await fetch('/api/meta-business/change-snapshots', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ entityType, ids: idsKey.split(',') })
+        })
+        const data = await res.json()
+        if (!cancelled && data?.success) setter(data.snapshots || {})
+      } catch (error) {
+        console.error('Erro ao carregar "Últ. atualização":', error)
+      }
+    }
+    void load('campaign', campaignIdsKey, setCampaignSnapshots)
+    void load('adset', adSetIdsKey, setAdSetSnapshots)
+    return () => {
+      cancelled = true
+    }
+  }, [lastUpdatesVisible, campaignIdsKey, adSetIdsKey, snapshotsVersion])
+  const refreshSnapshots = useCallback(() => setSnapshotsVersion(v => v + 1), [])
   // Colunas de ID só aparecem na aba do próprio nível (ID da Campanha → Campanhas, ID do Conjunto →
   // Conjuntos, ID do Anúncio → Anúncios), mesmo com todas marcadas no seletor de colunas — nas
   // outras abas seriam redundantes ou ficariam sempre "-". Contas não mostra nenhuma delas.
@@ -842,6 +878,7 @@ export default function MetaBusinessPage() {
 
       if (response.ok) {
         toast.success(`${type === 'campaigns' ? 'Campanha' : type === 'adsets' ? 'Conjunto' : 'Anúncio'} ${newStatus === 'ACTIVE' ? 'ativado' : 'pausado'}!`)
+        refreshSnapshots()
         // Atualização otimista: a Meta já confirmou a mudança (response.ok), então refletimos
         // isso no estado local IMEDIATAMENTE, antes da busca de sincronização abaixo rodar. Sem
         // isso, a tela dependia inteiramente dessa busca pra "trazer de volta" o novo status — e
@@ -904,6 +941,7 @@ export default function MetaBusinessPage() {
 
       if (response.ok) {
         toast.success(`${selectedIds.length} ${type === 'campaigns' ? 'campanhas' : type === 'adsets' ? 'conjuntos' : 'anúncios'} ${status === 'ACTIVE' ? 'ativados' : 'pausados'}!`)
+        refreshSnapshots()
         // Mesma atualização otimista do toggle individual (ver handleToggleStatus) — aplica o
         // novo status localmente para todos os itens selecionados antes da busca de sincronização.
         const applyOptimisticStatus = <T extends { id: string; status: string; effective_status?: string }>(item: T): T =>
@@ -932,6 +970,7 @@ export default function MetaBusinessPage() {
 
   const handleBudgetUpdate = async (type: 'campaigns' | 'adsets', id: string, budget: number, budgetType: 'daily' | 'lifetime') => {
     try {
+      refreshSnapshots()
       // Atualizar o estado local imediatamente para feedback visual
       if (type === 'campaigns') {
         setCampaigns(prev => prev.map(campaign => 
@@ -970,6 +1009,7 @@ export default function MetaBusinessPage() {
 
   const handleBidUpdate = async (id: string, bidAmount: number) => {
     try {
+      refreshSnapshots()
       // Mesmo padrão de handleBudgetUpdate: a chamada à Graph API já aconteceu dentro do
       // BidEditor (via onUpdate) antes deste handler ser chamado — aqui só refletimos o novo
       // limite de lance no estado local e agendamos uma busca de sincronização em segundo plano.
@@ -1027,6 +1067,7 @@ export default function MetaBusinessPage() {
           toast.error(`${failed.length} conjunto${failed.length === 1 ? '' : 's'} falhou ao atualizar o lance`)
         }
 
+        refreshSnapshots()
         // Atualização otimista só dos que tiveram sucesso — mesmo padrão de handleBidUpdate.
         setAdSets(prev => prev.map(adSet =>
           successful.includes(adSet.id) ? { ...adSet, bid_amount: bidAmount } : adSet
@@ -1447,6 +1488,7 @@ export default function MetaBusinessPage() {
                   ) : (
                     <CampaignsTable
                       campaigns={displayCampaigns}
+                      changeSnapshots={campaignSnapshots}
                       selectedCampaigns={selectedCampaigns}
                       onSelectionChange={setSelectedCampaigns}
                       onStatusToggle={handleToggleStatus}
@@ -1470,6 +1512,7 @@ export default function MetaBusinessPage() {
                     <>
                     <AdSetsTable
                       adSets={displayAdSets}
+                      changeSnapshots={adSetSnapshots}
                       selectedAdSets={selectedAdSets}
                       onSelectionChange={setSelectedAdSets}
                       onStatusToggle={handleToggleStatus}
