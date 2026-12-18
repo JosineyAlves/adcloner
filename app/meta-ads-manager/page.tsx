@@ -353,6 +353,7 @@ export default function MetaBusinessPage() {
     const visibleMetricIds = metrics.filter(m => m.visible).map(m => m.id).join(',')
     const metricsQuery = visibleMetricIds ? `&metricIds=${encodeURIComponent(visibleMetricIds)}` : ''
     let maxRetryAfterSeconds = 0
+    const failedAccountIds = new Set<string>()
 
     const results = await Promise.all(
       activeAccounts.map(async (account) => {
@@ -374,9 +375,18 @@ export default function MetaBusinessPage() {
             maxRetryAfterSeconds = Math.max(maxRetryAfterSeconds, data.retryAfterSeconds || 60)
           }
 
-          return (data[listKey] || []) as T[]
+          // Resposta sem a lista (erro 5xx, timeout, falha da Meta logo depois de uma escrita...):
+          // NÃO é "conta sem itens". Marca a conta como falha para o merge manter o que já está na
+          // tela — antes, essa conta entrava em `fetchedIds` com lista vazia e TODAS as suas
+          // campanhas sumiam até clicar em "Atualizar" (bug reportado após mudar orçamento).
+          if (!Array.isArray(data?.[listKey])) {
+            failedAccountIds.add(account.id)
+            return [] as T[]
+          }
+          return data[listKey] as T[]
         } catch (error) {
           console.error(`Error fetching ${endpoint} for account ${account.id}:`, error)
+          failedAccountIds.add(account.id)
           return [] as T[]
         }
       })
@@ -385,7 +395,8 @@ export default function MetaBusinessPage() {
     return {
       items: results.flat(),
       rateLimitedUntil: maxRetryAfterSeconds > 0 ? Date.now() + maxRetryAfterSeconds * 1000 : null,
-      fetchedIds: activeAccounts.map((account) => account.id)
+      // Contas cuja busca falhou não contam como "buscadas": o merge mantém os itens atuais delas.
+      fetchedIds: activeAccounts.filter((account) => !failedAccountIds.has(account.id)).map((account) => account.id)
     }
   }, [facebookAccounts, datePreset, customRange, metrics, filters.accountIds, accountFilterActive])
 
@@ -998,9 +1009,18 @@ export default function MetaBusinessPage() {
       // bloqueio de rate limit ativo, `resolveFetchedItems` (dentro de fetchCampaigns/fetchAdSets)
       // mantém o valor otimista acima em vez de deixar o fallback do servidor (lastGood,
       // potencialmente com o orçamento antigo) sobrescrevê-lo.
+      // Sincroniza só a conta do item alterado (em vez de todas as contas): menos chamadas à Meta
+      // logo depois de uma escrita e nenhuma outra conta é tocada.
+      const accountId = type === 'campaigns'
+        ? campaignsRef.current.find(c => c.id === id)?.account_id
+        : adSetsRef.current.find(a => a.id === id)?.account_id
+      const targetIds = accountId
+        ? facebookAccounts.filter(a => normalizeAccountId(a.id) === normalizeAccountId(accountId)).map(a => a.id)
+        : undefined
       setTimeout(() => {
-        if (type === 'campaigns') fetchCampaigns()
-        else fetchAdSets()
+        const only = targetIds && targetIds.length > 0 ? targetIds : undefined
+        if (type === 'campaigns') fetchCampaigns(only)
+        else fetchAdSets(only)
       }, 1000)
     } catch (error) {
       console.error('Error updating budget state:', error)
