@@ -58,10 +58,16 @@ export function convertItemMoney<T extends Record<string, any>>(
   for (const field of EDITABLE_FIELDS) {
     if (typeof item[field] === 'number') out[`native_${field}`] = item[field]
   }
-  if (factor === 1) return out as T
-  for (const field of MONETARY_FIELDS) {
-    const value = item[field]
-    if (typeof value === 'number') out[field] = value * factor
+  if (factor !== 1) {
+    for (const field of MONETARY_FIELDS) {
+      const value = item[field]
+      if (typeof value === 'number') out[field] = value * factor
+    }
+  }
+  // Lucro = receita − gasto, calculado DEPOIS da conversão (os dois já na moeda de exibição).
+  // Como é uma diferença, a soma das linhas no rodapé de totais também fecha certo.
+  if (typeof out.spend === 'number' && typeof out.conversion_values === 'number') {
+    out.profit = out.conversion_values - out.spend
   }
   return out as T
 }

@@ -133,6 +133,15 @@ export const ALL_METRICS: MetricConfig[] = [
     category: 'cost'
   },
   {
+    id: 'profit',
+    label: 'Lucro',
+    description: 'Valor das conversões menos o valor gasto (receita − gasto). Calculado no painel, já na moeda de exibição.',
+    type: 'currency',
+    visible: false,
+    order: 26,
+    category: 'cost'
+  },
+  {
     id: 'purchase_roas',
     label: 'ROAS de Compra',
     description: 'Retorno sobre o investimento em anúncios (valor das compras dividido pelo valor gasto).',
