@@ -106,7 +106,8 @@ export async function recordChangeSnapshot(args: RecordArgs): Promise<void> {
     const currency = accountId ? await currencyOfAccount(accountId) : null
     const profit = m ? m.revenue - m.spend : null
     const roi = m && m.spend > 0 ? m.revenue / m.spend : null
-    const { error } = await getSupabaseAdmin().from('change_snapshots').insert({
+    const admin = getSupabaseAdmin()
+    const { data: inserted, error } = await admin.from('change_snapshots').insert({
       user_id: args.userId,
       account_id: accountId,
       entity_type: args.entityType,
@@ -119,8 +120,23 @@ export async function recordChangeSnapshot(args: RecordArgs): Promise<void> {
       sales: m?.sales ?? null,
       profit,
       roi
-    })
-    if (error) console.error('[change-snapshots] falha ao gravar:', error.message)
+    }).select('id').single()
+    if (error) {
+      console.error('[change-snapshots] falha ao gravar:', error.message)
+      return
+    }
+    // Um registro por campanha/conjunto: a alteração mais recente SOBRESCREVE a anterior. Só apaga
+    // os antigos depois de o novo ter sido gravado, para nunca ficar sem registro.
+    if (inserted?.id) {
+      const { error: delError } = await admin
+        .from('change_snapshots')
+        .delete()
+        .eq('user_id', args.userId)
+        .eq('entity_type', args.entityType)
+        .eq('entity_id', args.entityId)
+        .neq('id', inserted.id)
+      if (delError) console.error('[change-snapshots] falha ao limpar antigos:', delError.message)
+    }
   } catch (error) {
     console.error('[change-snapshots] erro ao registrar:', error)
   }
@@ -139,12 +155,12 @@ export interface SnapshotRow {
   created_at: string
 }
 
-/** Últimos registros por campanha/conjunto (mais recente primeiro), até `perEntity` cada. */
+/** Registro mais recente por campanha/conjunto (`perEntity` = 1: cada alteração sobrescreve a anterior; registros antigos que sobraram são ignorados). */
 export async function listSnapshots(
   userId: string,
   entityType: SnapshotEntity,
   ids: string[],
-  perEntity = 10
+  perEntity = 1
 ): Promise<Record<string, SnapshotRow[]>> {
   const out: Record<string, SnapshotRow[]> = {}
   if (ids.length === 0) return out
@@ -155,7 +171,7 @@ export async function listSnapshots(
     .eq('entity_type', entityType)
     .in('entity_id', ids)
     .order('created_at', { ascending: false })
-    .limit(Math.min(ids.length * perEntity, 2000))
+    .limit(Math.min(ids.length * Math.max(perEntity, 5), 2000)) // folga p/ duplicados antigos
   if (error) throw new Error(error.message)
   for (const row of (data || []) as any[]) {
     const list = (out[row.entity_id] ||= [])
