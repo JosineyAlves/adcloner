@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, X, Calendar as CalendarIcon } from 'lucide-react'
-import { format, parseISO, isValid } from 'date-fns'
+import { ChevronDown, ChevronLeft, ChevronRight, X, Calendar as CalendarIcon } from 'lucide-react'
+import { format, parseISO, isValid, addDays, startOfDay, isBefore } from 'date-fns'
 import Calendar from './Calendar'
 import { useFloatingPosition } from '@/components/ui/useFloatingPosition'
 
@@ -148,6 +148,57 @@ export default function DateSelector({
 
   const selectedPreset = FACEBOOK_DATE_PRESETS.find(p => p.value === datePreset)
 
+  // Setas de dia a dia (← dia anterior / → dia seguinte): só aparecem quando o período ativo é UM
+  // dia — "Hoje", "Ontem" ou um personalizado com início = fim. A partir daí cada clique aplica
+  // um período personalizado de um dia só (e volta ao preset "Hoje" ao chegar em hoje).
+  const today = startOfDay(new Date())
+  const singleDay: Date | null = (() => {
+    if (datePreset === 'today') return today
+    if (datePreset === 'yesterday') return addDays(today, -1)
+    if (datePreset === 'custom' && customRange?.since && customRange.since === customRange.until) {
+      const d = parseISO(customRange.since)
+      return isValid(d) ? startOfDay(d) : null
+    }
+    return null
+  })()
+  const canStepDays = !!onCustomRangeChange && singleDay !== null
+  const canGoNext = singleDay !== null && isBefore(singleDay, today)
+
+  const stepDay = (delta: number) => {
+    if (!onCustomRangeChange || !singleDay) return
+    const target = addDays(singleDay, delta)
+    if (delta > 0 && target.getTime() > today.getTime()) return
+    setIsOpen(false)
+    setShowCustomRange(false)
+    setOpenField(null)
+    if (target.getTime() === today.getTime()) {
+      onDatePresetChange('today')
+      return
+    }
+    const iso = format(target, 'yyyy-MM-dd')
+    const range = { since: iso, until: iso }
+    setTempCustomRange(range)
+    // Mesma ordem do "Aplicar": 'custom' como período ativo + o range, para nunca haver um estado
+    // intermediário com datePreset 'custom' e sem customRange.
+    onDatePresetChange('custom')
+    onCustomRangeChange(range)
+  }
+
+  // Rótulo do botão: no período personalizado mostra as datas (um dia ou intervalo) em vez de
+  // só "Personalizado", para dar pra ver qual dia está sendo exibido ao usar as setas.
+  const triggerLabel = (() => {
+    if (datePreset === 'custom' && customRange?.since && customRange?.until) {
+      const a = parseISO(customRange.since)
+      const b = parseISO(customRange.until)
+      if (isValid(a) && isValid(b)) {
+        return customRange.since === customRange.until
+          ? format(a, 'dd/MM/yyyy')
+          : `${format(a, 'dd/MM/yy')} – ${format(b, 'dd/MM/yy')}`
+      }
+    }
+    return selectedPreset?.label || 'Selecionar período'
+  })()
+
   // Detectar se é mobile e recalcular posição
   useEffect(() => {
     const checkMobile = () => {
@@ -261,14 +312,23 @@ export default function DateSelector({
     // nenhum período de volta, o que já estava selecionado antes continua ativo.
   }
 
+  const arrowClass =
+    'flex items-center justify-center px-1.5 py-1.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0'
+
   return (
-    <div className="relative" ref={containerRef}>
+    <div className="flex items-center gap-1 w-full sm:w-auto">
+    {canStepDays && (
+      <button type="button" onClick={() => stepDay(-1)} title="Dia anterior" aria-label="Dia anterior" className={arrowClass}>
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+    )}
+    <div className="relative flex-1 sm:flex-none min-w-0" ref={containerRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center space-x-2 px-3 py-1.5 sm:px-4 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors w-full sm:w-auto min-w-0"
       >
         <span className="text-sm font-medium text-gray-900 dark:text-white truncate min-w-0">
-          {selectedPreset?.label || 'Selecionar período'}
+          {triggerLabel}
         </span>
         <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -430,6 +490,12 @@ export default function DateSelector({
         </div>
         </>
       )}
+    </div>
+    {canStepDays && (
+      <button type="button" onClick={() => stepDay(1)} disabled={!canGoNext} title="Próximo dia" aria-label="Próximo dia" className={arrowClass}>
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    )}
     </div>
   )
 } 
