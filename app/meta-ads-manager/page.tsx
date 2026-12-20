@@ -982,6 +982,7 @@ export default function MetaBusinessPage() {
   const handleBudgetUpdate = async (type: 'campaigns' | 'adsets', id: string, budget: number, budgetType: 'daily' | 'lifetime') => {
     try {
       refreshSnapshots()
+      markRecentlyEdited(id)
       // Atualizar o estado local imediatamente para feedback visual
       if (type === 'campaigns') {
         setCampaigns(prev => prev.map(campaign => 
@@ -1022,6 +1023,12 @@ export default function MetaBusinessPage() {
         if (type === 'campaigns') fetchCampaigns(only)
         else fetchAdSets(only)
       }, 1000)
+      // Segunda sincronização, quando a Meta já assentou o status/métricas pós-edição.
+      setTimeout(() => {
+        const only = targetIds && targetIds.length > 0 ? targetIds : undefined
+        if (type === 'campaigns') fetchCampaigns(only)
+        else fetchAdSets(only)
+      }, 15000)
     } catch (error) {
       console.error('Error updating budget state:', error)
     }
@@ -1030,6 +1037,7 @@ export default function MetaBusinessPage() {
   const handleBidUpdate = async (id: string, bidAmount: number) => {
     try {
       refreshSnapshots()
+      markRecentlyEdited(id)
       // Mesmo padrão de handleBudgetUpdate: a chamada à Graph API já aconteceu dentro do
       // BidEditor (via onUpdate) antes deste handler ser chamado — aqui só refletimos o novo
       // limite de lance no estado local e agendamos uma busca de sincronização em segundo plano.
@@ -1148,12 +1156,27 @@ export default function MetaBusinessPage() {
   // Opção "Veiculado" ('SPENT'): ignora o status e mantém só quem teve gasto > 0 ou impressões > 0
   // no intervalo de datas escolhido (ativas e pausadas) — esconde campanhas antigas que não
   // entregaram nada no período. Usa os dados já carregados, sem chamada extra à Meta.
+  // Itens editados agora há pouco (id -> até quando vale). Ver comentário em matchesStatusFilter.
+  const recentEditsRef = useRef<Map<string, number>>(new Map())
+  const [, setRecentEditsTick] = useState(0)
+  const isRecentlyEdited = (id: string) => (recentEditsRef.current.get(id) ?? 0) > Date.now()
+  const markRecentlyEdited = (id: string, ms = 120_000) => {
+    recentEditsRef.current.set(id, Date.now() + ms)
+    // Re-renderiza quando a janela acaba, para o filtro voltar a valer com o status real.
+    setTimeout(() => setRecentEditsTick(t => t + 1), ms + 500)
+  }
+
   const matchesStatusFilter = (
-    item: { status: string; effective_status: string; spend?: number; impressions?: number },
+    item: { id?: string; status: string; effective_status: string; spend?: number; impressions?: number },
     tab: 'campaigns' | 'adsets' | 'ads'
   ): boolean => {
     const statusFilter = filters.statusByTab[tab]
     if (statusFilter.length === 0) return true
+    // Item que o usuário acabou de editar (orçamento/lance): logo depois da escrita a Meta pode
+    // devolver por alguns segundos um effective_status transitório (ou métricas zeradas) mesmo com
+    // status ACTIVE, e o filtro "Ativo"/"Veiculado" escondia a linha até clicar em Atualizar. Por
+    // um tempo curto ela continua visível enquanto o status real for ACTIVE.
+    if (item.id && item.status === 'ACTIVE' && (statusFilter.includes('ACTIVE') || statusFilter.includes('SPENT')) && isRecentlyEdited(item.id)) return true
     if (statusFilter.includes('SPENT')) return (Number(item.spend) || 0) > 0 || (Number(item.impressions) || 0) > 0
     const wantsActive = statusFilter.includes('ACTIVE')
     const isEffectivelyActive = item.effective_status === 'ACTIVE'
