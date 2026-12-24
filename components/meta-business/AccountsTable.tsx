@@ -232,7 +232,7 @@ export default function AccountsTable({
                 <th
                   key={metric.id}
                   onClick={() => handleSort(metric.id)}
-                  title={`${metric.label} — ${sortConfig?.key === metric.id ? `ordenado ${sortConfig.direction === 'asc' ? 'menor→maior' : 'maior→menor'}, clique para inverter` : 'clique para ordenar'}`}
+                  title={`${metric.label}${metric.description ? `\n${metric.description}` : ''}\n\n${sortConfig?.key === metric.id ? `Ordenado ${sortConfig.direction === 'asc' ? 'menor→maior' : 'maior→menor'} — clique para inverter` : 'Clique para ordenar'}`}
                   className={`px-3 py-3 text-left text-xs font-medium uppercase tracking-normal min-w-[130px] max-w-[220px] leading-tight align-bottom cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 ${sortConfig?.key === metric.id ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-gray-500 dark:text-gray-400'}`}
                 >
                   <span className="block line-clamp-2">{metric.label}</span>
