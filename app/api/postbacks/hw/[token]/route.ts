@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import {
-  findUserByToken, flattenPayload, detectProvider, parseSalePostback, parseCheckoutPostback, checkoutMessage, checkoutRecentlyNotified, saveSale, sendPushToUser, saleMessage,
+  findUserByToken, flattenPayload, ignoredLabel, parseSalePostback, parseCheckoutPostback, checkoutMessage, checkoutRecentlyNotified, saveSale, sendPushToUser, saleMessage,
   isSalesNotifyUser, logPostback,
 } from '@/lib/sales-notifications'
 
@@ -50,15 +50,16 @@ async function handle(request: NextRequest, { params }: { params: { token: strin
       // IC (checkout iniciado): só notifica (para testes) — NOTIFY_CHECKOUT=0 desliga. Não grava em hw_sales.
       const ic = parseCheckoutPostback(payload)
       if (ic.isCheckout && process.env.NOTIFY_CHECKOUT !== '0') {
-        if (await checkoutRecentlyNotified(userId, ic.hcid)) {
-          await logPostback(userId, { ...meta, payload, outcome: 'IC repetido (mesma sessão, <30 min): sem nova notificação' })
+        const what = ic.kind === 'abandoned' ? 'Checkout abandonado' : 'IC'
+        if (await checkoutRecentlyNotified(userId, ic.dedupe)) {
+          await logPostback(userId, { ...meta, payload, outcome: `${what} repetido (mesma sessão, <30 min): sem nova notificação` })
           return NextResponse.json({ ok: true, checkout: true, duplicate: true })
         }
-        const r = await sendPushToUser(userId, checkoutMessage(ic.offerTitle, `ic-${Date.now()}`))
-        await logPostback(userId, { ...meta, payload, outcome: `IC notificado · push: ${r.sent} enviado(s), ${r.failed} falha(s)` })
+        const r = await sendPushToUser(userId, checkoutMessage(ic.offerTitle, `ic-${Date.now()}`, ic.kind, ic.step))
+        await logPostback(userId, { ...meta, payload, outcome: `${what} notificado · push: ${r.sent} enviado(s), ${r.failed} falha(s)` })
         return NextResponse.json({ ok: true, checkout: true, push: r })
       }
-      const label = detectProvider(payload) === 'cakto' ? `ignorado (Cakto): ${payload['event'] || 'evento sem nome'}` : 'ignorado: não é evento de venda'
+      const label = ignoredLabel(payload)
       await logPostback(userId, { ...meta, payload, outcome: label })
       return NextResponse.json({ ok: true, ignored: 'not a sale event' })
     }

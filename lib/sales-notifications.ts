@@ -228,7 +228,7 @@ export async function logPostback(
   }
 }
 
-export async function listPostbackLog(userId: string, limit = 40): Promise<PostbackLogEntry[]> {
+export async function listPostbackLog(userId: string, limit = 10): Promise<PostbackLogEntry[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('hw_postback_log')
     .select('id, received_at, method, content_type, user_agent, event_type, order_number, outcome, payload')
@@ -267,11 +267,16 @@ export interface ParsedSale {
 // o formato comum (ParsedSale), com a moeda e a comissão certas. Para suportar uma plataforma nova:
 // acrescentar um detector em detectProvider e um parser como parseCaktoSale.
 
-export type SalesProvider = 'hw' | 'cakto'
+export type SalesProvider = 'hw' | 'cakto' | 'greenn' | 'payt'
 
 export function detectProvider(payload: Record<string, string>): SalesProvider {
   // Cakto: { event: "purchase_approved", secret, data: {...} } -> campos "data_*" após achatar.
   if (payload['event'] && Object.keys(payload).some((k) => k.startsWith('data_'))) return 'cakto'
+  // Greenn: { type: "sale"|"lead"|"contract", event: "saleUpdated"|"checkoutAbandoned"|..., seller_id, offer_hash... }
+  const ev = (payload['event'] || '').toLowerCase()
+  if (/^(saleupdated|checkoutabandoned|contractupdated|complaint)/.test(ev) || payload['sale_id'] || payload['lead_id']) return 'greenn'
+  // Payt: { type: "order", transaction_id, integration_key, ... } (sem "event").
+  if (payload['integration_key'] && (payload['transaction_id'] || payload['cart_id'])) return 'payt'
   return 'hw'
 }
 
@@ -330,30 +335,192 @@ export function parseCaktoSale(payload: Record<string, string>): ParsedSale {
   }
 }
 
-export function parseCheckoutPostback(payload: Record<string, string>): { isCheckout: boolean; offerTitle: string | null; hcid: string | null } {
-  // Na Cakto não há "checkout iniciado" (só abandono/PIX gerado): não vira notificação de IC.
-  if (detectProvider(payload) === 'cakto') return { isCheckout: false, offerTitle: null, hcid: null }
+// ---- Greenn -----------------------------------------------------------------------------------
+// Observado (18–25/12/2026, 74 vendas): um POST JSON por mudança de status da venda.
+//  - type "sale", event "saleUpdated"; status em `currentstatus` (= `sale_status`) e `oldstatus`
+//    (paid | refused | refunded | chargedback | waiting_payment...). Só "paid" conta como venda.
+//  - `sale_id` identifica a venda (um reenvio/atualização repete o mesmo id); usa-se como nº do pedido.
+//  - Valores em UNIDADES da moeda (`sale_amount` "14.9" = R$ 14,90), `currency` BRL.
+//    `sale_fee` = taxa da Greenn; `sale_seller_balance` = o que o vendedor recebe (amount − fee) = comissão.
+//  - UTMs não vêm como campos: vêm como pares `salemetas_N_meta_key` / `salemetas_N_meta_value`
+//    (utm_source, utm_medium, utm_campaign, utm_content, src, fbp, ch_id...). utm_term nunca apareceu.
+//  - type "lead", event "checkoutAbandoned": checkout abandonado (lead_id, lead_step, offer_name). Não é
+//    "checkout iniciado": só dispara depois que o comprador preencheu dados e saiu.
+
+/** Pares salemetas_N_meta_key/meta_value -> { chave: valor }. */
+function greennMetas(payload: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, key] of Object.entries(payload)) {
+    const m = /^salemetas_(\d+)_meta_key$/.exec(k)
+    if (!m) continue
+    const v = payload[`salemetas_${m[1]}_meta_value`]
+    if (key && v !== undefined && v.trim() !== '') out[key.toLowerCase()] = v.trim()
+  }
+  return out
+}
+
+export function parseGreennSale(payload: Record<string, string>): ParsedSale {
+  const event = (payload['event'] || '').toLowerCase()
+  const status = (payload['currentstatus'] || payload['sale_status'] || '').toLowerCase()
+  const isSale = (payload['type'] || 'sale').toLowerCase() === 'sale' && /^saleupdated$/.test(event || 'saleupdated') && status === 'paid'
+
+  const amount = parseFloat(payload['sale_amount'] || payload['sale_total'] || '')
+  const fee = parseFloat(payload['sale_fee'] || '')
+  const balance = pick(payload, ['sale_seller_balance'])
+  const payoutRaw = balance ?? (Number.isFinite(amount) && Number.isFinite(fee) ? (amount - fee).toFixed(2) : null)
+
+  const metas = greennMetas(payload)
+  const raw: Record<string, string> = {}
+  for (const [k, v] of Object.entries(payload)) {
+    if (!PII_KEY.test(k)) raw[k] = v.slice(0, 300)
+  }
+  for (const [k, v] of Object.entries(metas)) raw[`meta_${k}`] = v.slice(0, 300)
+
+  return {
+    provider: 'greenn',
+    isSale,
+    orderNumber: pick(payload, ['sale_id']),
+    currency: pick(payload, ['currency']),
+    payoutRaw,
+    commissionCents: payoutToCents(payoutRaw),
+    productName: pick(payload, ['offer_name', 'product_name', 'oferta']),
+    campaign: splitNameId(metas['utm_campaign'] ?? null),
+    adset: splitNameId(metas['utm_medium'] ?? null),
+    ad: splitNameId(metas['utm_content'] ?? null),
+    placement: metas['utm_term'] ?? null,
+    isTest: false,
+    raw,
+    rawFull: fullPayload(payload),
+  }
+}
+
+// ---- Payt -------------------------------------------------------------------------------------
+// Observado (só o evento de teste da Payt, 22/12/2026): POST JSON sem "event"; { type: "order",
+// status: "paid", transaction_id, cart_id, test: "true", integration_key, commission: [{type, amount,
+// email}], link: { query_params/sources: { utm_* } } ...}.
+//  - Valores em CENTAVOS (product_price "133299" = R$ 1.332,99; commission_N_amount idem).
+//  - Comissões por papel (platform | producer | affiliation): usa a do e-mail liberado, senão a do produtor.
+//  - Moeda não vem no corpo: a Payt é brasileira, assume BRL (a confirmar com uma venda real).
+export function parsePaytSale(payload: Record<string, string>): ParsedSale {
+  const status = (payload['status'] || payload['transaction_payment_status'] || '').toLowerCase()
+  const isSale = (payload['type'] || 'order').toLowerCase() === 'order' && status === 'paid'
+
+  const idx = new Set<number>()
+  for (const k of Object.keys(payload)) {
+    const m = /^commission_(\d+)_amount$/.exec(k)
+    if (m) idx.add(parseInt(m[1], 10))
+  }
+  const list = Array.from(idx).sort((a, b) => a - b)
+  const mine = (process.env.SALES_NOTIFY_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+  const chosen =
+    list.find((i) => mine.includes((payload[`commission_${i}_email`] || '').toLowerCase())) ??
+    list.find((i) => (payload[`commission_${i}_type`] || '').toLowerCase() === 'producer') ??
+    list[0]
+  const cents = chosen !== undefined ? parseInt(payload[`commission_${chosen}_amount`] || '', 10) : NaN
+  const commissionCents = Number.isFinite(cents) ? cents : null
+
+  const utm = (name: string) =>
+    pick(payload, [`link_query_params_${name}`, `link_sources_${name}`, `origin_query_params_${name}`, `origin_sources_${name}`])
+
+  const raw: Record<string, string> = {}
+  for (const [k, v] of Object.entries(payload)) {
+    if (!PII_KEY.test(k)) raw[k] = v.slice(0, 300)
+  }
+
+  return {
+    provider: 'payt',
+    isSale,
+    orderNumber: pick(payload, ['transaction_id', 'cart_id']),
+    currency: 'BRL',
+    payoutRaw: commissionCents !== null ? (commissionCents / 100).toFixed(2) : null,
+    commissionCents,
+    productName: pick(payload, ['product_name']),
+    campaign: splitNameId(utm('utm_campaign')),
+    adset: splitNameId(utm('utm_medium')),
+    ad: splitNameId(utm('utm_content')),
+    placement: utm('utm_term'),
+    isTest: (payload['test'] || '').toLowerCase() === 'true',
+    raw,
+    rawFull: fullPayload(payload),
+  }
+}
+
+/** Texto do resultado para eventos que não são venda, por plataforma (aparece no diagnóstico). */
+export function ignoredLabel(payload: Record<string, string>): string {
+  switch (detectProvider(payload)) {
+    case 'cakto':
+      return `ignorado (Cakto): ${payload['event'] || 'evento sem nome'}`
+    case 'greenn': {
+      const st = payload['currentstatus'] || payload['sale_status']
+      return `ignorado (Greenn): ${payload['event'] || 'evento sem nome'}${st ? ` · ${st}` : ''}`
+    }
+    case 'payt':
+      return `ignorado (Payt): ${payload['type'] || 'evento'}${payload['status'] ? ` · ${payload['status']}` : ''}`
+    default:
+      return 'ignorado: não é evento de venda'
+  }
+}
+
+export interface CheckoutEvent {
+  isCheckout: boolean
+  offerTitle: string | null
+  /** Chave de sessão para não notificar o mesmo checkout de novo (hcid na H&W, lead_id na Greenn). */
+  dedupe: { field: 'hcid' | 'lead_id'; value: string | null }
+  /** 'ic' = checkout iniciado (H&W); 'abandoned' = checkout abandonado (Greenn). */
+  kind: 'ic' | 'abandoned'
+  step: string | null
+}
+
+export function parseCheckoutPostback(payload: Record<string, string>): CheckoutEvent {
+  const provider = detectProvider(payload)
+  const none: CheckoutEvent = { isCheckout: false, offerTitle: null, dedupe: { field: 'hcid', value: null }, kind: 'ic', step: null }
+  // Cakto e Payt: não há "checkout iniciado" (Cakto só abandono/PIX gerado): não vira notificação de IC.
+  if (provider === 'cakto' || provider === 'payt') return none
+  if (provider === 'greenn') {
+    if (!/^checkoutabandoned$/i.test(payload['event'] || '')) return none
+    return {
+      isCheckout: true,
+      offerTitle: pick(payload, ['offer_name', 'product_name', 'oferta']),
+      dedupe: { field: 'lead_id', value: pick(payload, ['lead_id']) },
+      kind: 'abandoned',
+      step: pick(payload, ['lead_step']),
+    }
+  }
   const event = (pick(payload, ['event_type', 'event', 'type']) || '').toLowerCase()
   const isCheckout =
     (/checkout|page_?view|initiate/.test(event)) && !/payment|pagamento|complet|paid|purchase|cart/.test(event)
-  return { isCheckout, offerTitle: pick(payload, ['offer_title', 'buy_link_title', 'product_name']), hcid: pick(payload, ['hcid']) }
+  return {
+    isCheckout,
+    offerTitle: pick(payload, ['offer_title', 'buy_link_title', 'product_name']),
+    dedupe: { field: 'hcid', value: pick(payload, ['hcid']) },
+    kind: 'ic',
+    step: null,
+  }
 }
 
-/** Já notificamos um IC desta sessão de checkout (mesmo hcid) nos últimos 30 min? (recarregar a página repete o evento) */
-export async function checkoutRecentlyNotified(userId: string, hcid: string | null): Promise<boolean> {
-  if (!hcid) return false
+/** Já notificamos este checkout (mesma sessão/lead) nos últimos 30 min? (recarregar a página ou novas etapas repetem o evento) */
+export async function checkoutRecentlyNotified(userId: string, dedupe: CheckoutEvent['dedupe']): Promise<boolean> {
+  if (!dedupe.value) return false
   const since = new Date(Date.now() - 30 * 60 * 1000).toISOString()
   const { count } = await getSupabaseAdmin()
     .from('hw_postback_log')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
-    .eq('payload->>hcid', hcid)
-    .like('outcome', 'IC notificado%')
+    .eq(`payload->>${dedupe.field}`, dedupe.value)
+    .like('outcome', '%notificado%')
     .gte('received_at', since)
   return (count ?? 0) > 0
 }
 
-export function checkoutMessage(offerTitle: string | null, tag: string): PushMessage {
+export function checkoutMessage(offerTitle: string | null, tag: string, kind: 'ic' | 'abandoned' = 'ic', step: string | null = null): PushMessage {
+  if (kind === 'abandoned') {
+    return {
+      title: 'Checkout abandonado',
+      body: offerTitle ? `Oferta: ${offerTitle}${step ? ` · etapa ${step}` : ''}` : 'Alguém abandonou o checkout',
+      tag,
+      url: '/notificacoes',
+    }
+  }
   return {
     title: 'Checkout iniciado (IC)',
     body: offerTitle ? `Oferta: ${offerTitle}` : 'Alguém iniciou o checkout',
@@ -363,7 +530,10 @@ export function checkoutMessage(offerTitle: string | null, tag: string): PushMes
 }
 
 export function parseSalePostback(payload: Record<string, string>): ParsedSale {
-  if (detectProvider(payload) === 'cakto') return parseCaktoSale(payload)
+  const provider = detectProvider(payload)
+  if (provider === 'cakto') return parseCaktoSale(payload)
+  if (provider === 'greenn') return parseGreennSale(payload)
+  if (provider === 'payt') return parsePaytSale(payload)
   const event = (pick(payload, ['event_type', 'event', 'type']) || '').toLowerCase()
   const status = (pick(payload, ['order_status', 'status']) || '').toLowerCase()
 
@@ -429,7 +599,7 @@ export async function saveSale(userId: string, sale: ParsedSale, orderNumber: st
   return true
 }
 
-export async function listSales(userId: string, limit = 100): Promise<HwSale[]> {
+export async function listSales(userId: string, limit = 10): Promise<HwSale[]> {
   const { data, error } = await getSupabaseAdmin()
     .from('hw_sales')
     .select('id, order_number, received_at, currency, commission_cents, payout_raw, product_name, campaign_id, campaign_name, adset_id, adset_name, ad_id, ad_name, placement, is_test')
