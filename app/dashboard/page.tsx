@@ -727,7 +727,7 @@ export default function DashboardPage() {
               </h2>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por País</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">País</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -757,7 +757,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Plataforma</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Plataforma</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -767,7 +767,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Posicionamento</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Posicionamento</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -777,7 +777,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Idade</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Idade</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -787,7 +787,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Dispositivo</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Dispositivo</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
