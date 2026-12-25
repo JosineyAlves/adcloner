@@ -163,7 +163,7 @@ export function sanitizePayload(payload: Record<string, string>): Record<string,
   let n = 0
   for (const [k, v] of Object.entries(payload)) {
     if (PII_KEY.test(k)) continue
-    if (n++ >= 100) break
+    if (n++ >= 200) break
     out[k] = v.slice(0, 500)
   }
   return out
