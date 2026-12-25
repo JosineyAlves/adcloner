@@ -133,18 +133,24 @@ function deriveMetrics(
 
 // Receita por rótulo (país/hora/...) e por moeda de conta: { rótulo: { USD: 10, BRL: 5 } }.
 type RawBreakdown = Record<string, Record<string, number>>
-// `ageSpend` = GASTO por faixa de idade (mesmo breakdown de `age`, que guarda a receita).
-type BreakdownKey = 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'ageSpend' | 'device'
+// `<dim>Spend` = GASTO da mesma dimensão (o breakdown `<dim>` guarda a receita).
+type BreakdownKey =
+  | 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'device'
+  | 'countrySpend' | 'platformSpend' | 'placementSpend' | 'ageSpend' | 'deviceSpend'
 type RawBreakdowns = Record<BreakdownKey, RawBreakdown>
 const emptyBreakdowns = (): RawBreakdowns => ({
   country: {},
+  countrySpend: {},
   hour: {},
   weekday: {},
   platform: {},
+  platformSpend: {},
   placement: {},
+  placementSpend: {},
   age: {},
   ageSpend: {},
-  device: {}
+  device: {},
+  deviceSpend: {}
 })
 
 function deriveBreakdown(
@@ -216,7 +222,26 @@ export default function DashboardPage() {
   })
 
   const metrics = useMemo(() => deriveMetrics(rawTotals, convertMoney), [rawTotals, convertMoney])
-  const countryBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.country, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  // Receita (`value`) + gasto (`cost`) por rótulo, cada conta convertida pela sua moeda antes de somar.
+  // Rótulo que gastou e não vendeu (receita 0) continua na lista — é o mais útil de enxergar.
+  const withCost = (
+    revenueRaw: RawBreakdown,
+    spendRaw: RawBreakdown,
+    sorter: (a: BreakdownRow & { cost: number }, b: BreakdownRow & { cost: number }) => number
+  ) => {
+    const revenue = new Map(deriveBreakdown(revenueRaw, convertMoney, byValueDesc).map((r) => [r.label, r.value]))
+    const cost = new Map(deriveBreakdown(spendRaw, convertMoney, byValueDesc).map((r) => [r.label, r.value]))
+    const labels = new Set([...Array.from(revenue.keys()), ...Array.from(cost.keys())])
+    return Array.from(labels)
+      .map((label) => ({ label, value: revenue.get(label) || 0, cost: cost.get(label) || 0 }))
+      .sort(sorter)
+  }
+  const byRevenueThenCost = (a: { value: number; cost: number }, b: { value: number; cost: number }) =>
+    b.value - a.value || b.cost - a.cost
+  const countryBreakdown = useMemo(
+    () => withCost(rawBreakdowns.country, rawBreakdowns.countrySpend, byRevenueThenCost),
+    [rawBreakdowns, convertMoney]
+  )
   const hourBreakdown = useMemo(
     () => deriveBreakdown(rawBreakdowns.hour, convertMoney, (a, b) => parseInt(a.label, 10) - parseInt(b.label, 10)),
     [rawBreakdowns, convertMoney]
@@ -225,23 +250,30 @@ export default function DashboardPage() {
     () => deriveBreakdown(rawBreakdowns.weekday, convertMoney, (a, b) => WEEKDAY_ORDER.indexOf(a.label) - WEEKDAY_ORDER.indexOf(b.label)),
     [rawBreakdowns, convertMoney]
   )
-  const platformBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.platform, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
-  const placementBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.placement, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  const platformBreakdown = useMemo(
+    () => withCost(rawBreakdowns.platform, rawBreakdowns.platformSpend, byRevenueThenCost),
+    [rawBreakdowns, convertMoney]
+  )
+  const placementBreakdown = useMemo(
+    () => withCost(rawBreakdowns.placement, rawBreakdowns.placementSpend, byRevenueThenCost),
+    [rawBreakdowns, convertMoney]
+  )
   // Idade ordena pela própria faixa (18-24, 25-34, ...) em vez de por valor, senão a leitura de
   // "qual faixa cresce/qual cai" fica difícil ao trocar o período.
   // Receita (`value`) e gasto (`cost`) por faixa, cada conta convertida pela sua moeda antes de somar.
   // Uma faixa que gastou e não vendeu (receita 0) continua na lista — é justamente a mais útil.
-  const ageBreakdown = useMemo(() => {
-    const byAge = (a: { label: string }, b: { label: string }) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)
-    const revenue = deriveBreakdown(rawBreakdowns.age, convertMoney, byAge)
-    const cost = new Map(deriveBreakdown(rawBreakdowns.ageSpend, convertMoney, byAge).map((r) => [r.label, r.value]))
-    const labels = new Set([...revenue.map((r) => r.label), ...Array.from(cost.keys())])
-    const revMap = new Map(revenue.map((r) => [r.label, r.value]))
-    return Array.from(labels)
-      .map((label) => ({ label, value: revMap.get(label) || 0, cost: cost.get(label) || 0 }))
-      .sort(byAge)
-  }, [rawBreakdowns, convertMoney])
-  const deviceBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.device, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
+  const ageBreakdown = useMemo(
+    () => withCost(
+      rawBreakdowns.age,
+      rawBreakdowns.ageSpend,
+      (a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)
+    ),
+    [rawBreakdowns, convertMoney]
+  )
+  const deviceBreakdown = useMemo(
+    () => withCost(rawBreakdowns.device, rawBreakdowns.deviceSpend, byRevenueThenCost),
+    [rawBreakdowns, convertMoney]
+  )
   // Horas sem Venda: converte gasto/receita de cada conta ANTES de somar por (dia, hora).
   const hourlyRows = useMemo(() => {
     const merged = new Map<string, HourlyFunnelRow>()
@@ -364,13 +396,17 @@ export default function DashboardPage() {
             const data = await response.json()
             const currency = (account.currency || 'USD').toUpperCase()
             addTo('country', data.country, currency)
+            addTo('countrySpend', data.country, currency, 'spend')
             addTo('hour', data.hour, currency)
             addTo('weekday', data.weekday, currency)
             addTo('platform', data.platform, currency)
+            addTo('platformSpend', data.platform, currency, 'spend')
             addTo('placement', data.placement, currency)
+            addTo('placementSpend', data.placement, currency, 'spend')
             addTo('age', data.age, currency)
             addTo('ageSpend', data.age, currency, 'spend')
             addTo('device', data.device, currency)
+            addTo('deviceSpend', data.device, currency, 'spend')
           } catch (error) {
             console.error(`Error fetching breakdowns for account ${account.id}:`, error)
           }
@@ -691,7 +727,7 @@ export default function DashboardPage() {
               </h2>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por País</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por País</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -721,7 +757,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Plataforma</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Plataforma</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -731,7 +767,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Posicionamento</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Posicionamento</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
@@ -751,7 +787,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Dispositivo</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Dispositivo</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />

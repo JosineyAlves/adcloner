@@ -39,8 +39,9 @@ export default function BreakdownBarChart({
   const limited = maxItems ? sorted.slice(0, maxItems) : sorted
   const rest = maxItems ? sorted.slice(maxItems) : []
   const restTotal = rest.reduce((sum, d) => sum + d.value, 0)
+  const restCost = rest.reduce((sum, d) => sum + (d.cost || 0), 0)
 
-  const rows: BreakdownDatum[] = restTotal > 0 ? [...limited, { label: 'Outros', value: restTotal }] : limited
+  const rows: BreakdownDatum[] = restTotal > 0 || restCost > 0 ? [...limited, { label: 'Outros', value: restTotal, cost: restCost }] : limited
   const maxValue = Math.max(...rows.map((d) => Math.max(d.value, d.cost || 0)), 0)
 
   if (rows.length === 0) {
