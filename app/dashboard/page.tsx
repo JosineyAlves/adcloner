@@ -133,7 +133,8 @@ function deriveMetrics(
 
 // Receita por rótulo (país/hora/...) e por moeda de conta: { rótulo: { USD: 10, BRL: 5 } }.
 type RawBreakdown = Record<string, Record<string, number>>
-type BreakdownKey = 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'device'
+// `ageSpend` = GASTO por faixa de idade (mesmo breakdown de `age`, que guarda a receita).
+type BreakdownKey = 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'ageSpend' | 'device'
 type RawBreakdowns = Record<BreakdownKey, RawBreakdown>
 const emptyBreakdowns = (): RawBreakdowns => ({
   country: {},
@@ -142,6 +143,7 @@ const emptyBreakdowns = (): RawBreakdowns => ({
   platform: {},
   placement: {},
   age: {},
+  ageSpend: {},
   device: {}
 })
 
@@ -227,10 +229,18 @@ export default function DashboardPage() {
   const placementBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.placement, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
   // Idade ordena pela própria faixa (18-24, 25-34, ...) em vez de por valor, senão a leitura de
   // "qual faixa cresce/qual cai" fica difícil ao trocar o período.
-  const ageBreakdown = useMemo(
-    () => deriveBreakdown(rawBreakdowns.age, convertMoney, (a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)),
-    [rawBreakdowns, convertMoney]
-  )
+  // Receita (`value`) e gasto (`cost`) por faixa, cada conta convertida pela sua moeda antes de somar.
+  // Uma faixa que gastou e não vendeu (receita 0) continua na lista — é justamente a mais útil.
+  const ageBreakdown = useMemo(() => {
+    const byAge = (a: { label: string }, b: { label: string }) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)
+    const revenue = deriveBreakdown(rawBreakdowns.age, convertMoney, byAge)
+    const cost = new Map(deriveBreakdown(rawBreakdowns.ageSpend, convertMoney, byAge).map((r) => [r.label, r.value]))
+    const labels = new Set([...revenue.map((r) => r.label), ...Array.from(cost.keys())])
+    const revMap = new Map(revenue.map((r) => [r.label, r.value]))
+    return Array.from(labels)
+      .map((label) => ({ label, value: revMap.get(label) || 0, cost: cost.get(label) || 0 }))
+      .sort(byAge)
+  }, [rawBreakdowns, convertMoney])
   const deviceBreakdown = useMemo(() => deriveBreakdown(rawBreakdowns.device, convertMoney, byValueDesc), [rawBreakdowns, convertMoney])
   // Horas sem Venda: converte gasto/receita de cada conta ANTES de somar por (dia, hora).
   const hourlyRows = useMemo(() => {
@@ -336,10 +346,10 @@ export default function DashboardPage() {
     setBreakdownsLoading(true)
     try {
       const acc = emptyBreakdowns()
-      const addTo = (dim: BreakdownKey, rows: any[] | undefined, currency: string) => {
+      const addTo = (dim: BreakdownKey, rows: any[] | undefined, currency: string, field: 'conversionValues' | 'spend' = 'conversionValues') => {
         for (const row of rows || []) {
           const bucket = (acc[dim][row.label] ||= {})
-          bucket[currency] = (bucket[currency] || 0) + (row.conversionValues || 0)
+          bucket[currency] = (bucket[currency] || 0) + (row[field] || 0)
         }
       }
 
@@ -359,6 +369,7 @@ export default function DashboardPage() {
             addTo('platform', data.platform, currency)
             addTo('placement', data.placement, currency)
             addTo('age', data.age, currency)
+            addTo('ageSpend', data.age, currency, 'spend')
             addTo('device', data.device, currency)
           } catch (error) {
             console.error(`Error fetching breakdowns for account ${account.id}:`, error)
@@ -730,13 +741,13 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Idade</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas e Gasto por Idade</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
                       <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
                     </div>
                   ) : (
-                    <BreakdownBarChart data={ageBreakdown} valueFormatter={formatCurrency} />
+                    <BreakdownBarChart data={ageBreakdown} valueFormatter={formatCurrency} costLabel="Gasto" valueLabel="Receita" />
                   )}
                 </div>
                 <div className="card p-4">
