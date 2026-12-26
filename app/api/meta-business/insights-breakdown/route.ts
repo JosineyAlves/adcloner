@@ -92,7 +92,10 @@ const GENDER_LABELS: Record<string, string> = {
 // A Meta devolve a região como "State of São Paulo" (ou só "São Paulo"); tira o prefixo para o
 // rótulo ficar curto no gráfico. Regiões de países diferentes com o mesmo nome se somam (raro).
 function cleanRegionLabel(label: string): string {
-  return label.replace(/^(State of|Estado de|Estado do|Estado da)\s+/i, '').trim()
+  return label
+    .replace(/^(State of|Estado de|Estado do|Estado da)\s+/i, '')
+    .replace(/\s*\((state|estado)\)\s*$/i, '')
+    .trim()
 }
 
 const PLACEMENT_LABELS: Record<string, string> = {
@@ -133,14 +136,17 @@ function friendlyLabel(map: Record<string, string>, raw: string): string {
 function aggregateByField(
   responseBody: string | undefined,
   fieldKey: string,
-  labelMap?: Record<string, string>
+  labelMap?: Record<string, string>,
+  missingLabel?: string
 ): BreakdownRow[] {
   const totals = new Map<string, BreakdownRow>()
   const data = JSON.parse(responseBody || '{}').data || []
   for (const row of data) {
     const raw = row[fieldKey]
-    if (!raw) continue
-    const label = labelMap ? friendlyLabel(labelMap, raw) : raw
+    // Linha sem o campo: descarta, a não ser que o chamador peça um rótulo (ex.: "Não identificado"),
+    // para não sumir com receita que a Meta não soube localizar.
+    if (!raw && !missingLabel) continue
+    const label = !raw ? (missingLabel as string) : labelMap ? friendlyLabel(labelMap, raw) : raw
     const metrics = extractRowMetrics(row)
     const existing = totals.get(label)
     if (existing) {
@@ -323,7 +329,7 @@ export async function GET(request: NextRequest) {
         ? aggregateByField(genderRes.body, 'gender', GENDER_LABELS)
         : []
       // Região: agrega pelo rótulo já sem o prefixo "State of" (aggregateByField devolve ordenado por receita).
-      const regionRaw = regionRes?.code === 200 ? aggregateByField(regionRes.body, 'region') : []
+      const regionRaw = regionRes?.code === 200 ? aggregateByField(regionRes.body, 'region', undefined, 'Não identificado') : []
       const regionMap = new Map<string, BreakdownRow>()
       for (const row of regionRaw) {
         const label = cleanRegionLabel(row.label)
