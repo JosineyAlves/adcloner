@@ -40,6 +40,12 @@ export function parseGreennSale(payload: Record<string, string>): ParsedSale {
   const raw = safeRaw(payload)
   for (const [k, v] of Object.entries(metas)) raw[`meta_${k}`] = v.slice(0, 300)
 
+  // Order bump: a Greenn manda o bump como uma venda SEPARADA (1–2 s depois da principal) com
+  // `sale_bump_id` = nº da venda principal. Guardado em raw/raw_full como `bump_of_order` para o
+  // futuro tracker contar o pedido (principal + bump) como uma compra só.
+  const bumpOfOrder = pick(payload, ['sale_bump_id'])
+  if (bumpOfOrder) raw['bump_of_order'] = bumpOfOrder
+
   return {
     provider: 'greenn',
     isSale,
@@ -53,8 +59,9 @@ export function parseGreennSale(payload: Record<string, string>): ParsedSale {
     ad: splitNameId(metas['utm_content'] ?? null),
     placement: metas['utm_term'] ?? null,
     isTest: false,
+    bumpOfOrder,
     raw,
-    rawFull: fullPayload(payload),
+    rawFull: { ...fullPayload(payload), ...(bumpOfOrder ? { bump_of_order: bumpOfOrder } : {}) },
   }
 }
 

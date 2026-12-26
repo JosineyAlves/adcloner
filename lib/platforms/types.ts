@@ -26,6 +26,8 @@ export interface ParsedSale {
   ad: { name: string | null; id: string | null }
   placement: string | null
   isTest: boolean
+  /** Nº do pedido da venda principal quando esta venda é um order bump (a Greenn envia o bump como venda separada). */
+  bumpOfOrder?: string | null
   /** Corpo sem dados pessoais (aparece no diagnóstico). */
   raw: Record<string, string>
   /** Corpo completo, só para o servidor (nunca devolver à interface). */
