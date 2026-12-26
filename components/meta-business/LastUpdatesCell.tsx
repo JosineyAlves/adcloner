@@ -96,28 +96,28 @@ export default function LastUpdatesCell({ snapshots }: { snapshots?: ChangeSnaps
     .join('\n')
 
   return (
-    <div className="flex flex-col gap-2.5 py-1 text-xs leading-snug" title={tooltip}>
+    <div className="flex flex-col gap-1.5 py-0.5 text-[10.5px] leading-[1.3]" title={tooltip}>
       {snapshots.slice(0, VISIBLE_ENTRIES).map((s) => {
         const headline = headlineOf(s, money)
         return (
           <div key={s.id} className="whitespace-normal">
-            <div className={`font-semibold ${TONE_CLASS[headline.tone]}`}>{headline.text}</div>
+            <div className={`text-[11px] font-semibold leading-tight ${TONE_CLASS[headline.tone]}`}>{headline.text}</div>
             {s.spend === null ? (
               <div className="text-gray-500 dark:text-gray-400">Dados do momento indisponíveis</div>
             ) : (
               <>
                 <div className="text-gray-500 dark:text-gray-400">
                   Gasto {money(s.spend, s.currency)}
-                  <span className="mx-1">·</span>
+                  <span className="mx-0.5">·</span>
                   Lucro {money(s.profit, s.currency)}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-1 text-gray-500 dark:text-gray-400">
+                <div className="flex flex-wrap items-center gap-x-0.5 text-gray-500 dark:text-gray-400">
                   <span>{s.sales ?? 0} {s.sales === 1 ? 'venda' : 'vendas'}</span>
                   <span>·</span>
                   <span>ROAS {roasText(s.roi)}</span>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-0.5">
+                    <Clock className="w-2.5 h-2.5" />
                     {formatDateTime(s.created_at)}
                   </span>
                 </div>

@@ -57,6 +57,13 @@
     box-shadow: var(--ds-shadow-card);
   }
 
+  /* Linha fina vertical entre as colunas das tabelas do Gerenciador (Contas/Campanhas/Conjuntos/
+     Anúncios). As colunas fixas (sticky) ficam de fora: em tabela com bordas coladas a borda não
+     acompanha a coluna fixa na rolagem horizontal, e a coluna "Campanha" já tem seu próprio traço. */
+  .table-col-dividers :is(th, td):not(:last-child):not([class*="sticky"]) {
+    @apply border-r border-gray-200 dark:border-gray-700;
+  }
+
   .input-field {
     @apply w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-ds-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100;
   }

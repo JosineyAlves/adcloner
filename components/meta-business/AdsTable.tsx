@@ -231,7 +231,7 @@ export default function AdsTable({
       <div className="space-y-4">
         {/* Cabeçalho da tabela mesmo sem dados */}
         <div className="overflow-x-auto">
-          <table className="min-w-full">
+          <table className="min-w-full table-col-dividers">
             <thead className="sticky top-0 z-30 bg-gray-50 dark:bg-gray-700">
               <tr>
                 <th className="md:sticky md:left-0 z-20 w-12 bg-gray-50 dark:bg-gray-700 px-6 py-3 text-left align-bottom">
@@ -309,7 +309,7 @@ export default function AdsTable({
           colunas fixas, sem impacto funcional), então voltamos à versão mais simples: flex-1
           min-h-0 continua fazendo a tabela ocupar exatamente a primeira dobra disponível. */}
       <div className="overflow-x-auto overflow-y-auto flex-1 min-h-0">
-        <table className="min-w-full">
+        <table className="min-w-full table-col-dividers">
           <thead className="sticky top-0 z-30 bg-gray-50 dark:bg-gray-700">
             <tr>
               <th className="md:sticky md:left-0 z-20 w-12 bg-gray-50 dark:bg-gray-700 px-6 py-3 text-left align-bottom">

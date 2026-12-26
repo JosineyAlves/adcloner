@@ -218,7 +218,7 @@ export default function CampaignsTable({
               <div className="space-y-4">
                 {/* Cabeçalho da tabela mesmo sem dados */}
                 <div className="overflow-x-auto">
-                  <table className="min-w-full">
+                  <table className="min-w-full table-col-dividers">
                     <thead className="bg-gray-50 dark:bg-gray-700">
                       <tr>
                         <th className="md:sticky md:left-0 z-20 w-12 bg-gray-50 dark:bg-gray-700 px-6 py-3 text-left align-bottom">
@@ -254,7 +254,7 @@ export default function CampaignsTable({
                           />
                         </th>
                         {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                          const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
+                          const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 240 : 150)
                           return (
                             <th
                               key={metric.id}
@@ -306,7 +306,7 @@ export default function CampaignsTable({
           colunas fixas, sem impacto funcional), então voltamos à versão mais simples: flex-1
           min-h-0 continua fazendo a tabela ocupar exatamente a primeira dobra disponível. */}
       <div className="overflow-x-auto overflow-y-auto flex-1 min-h-0">
-        <table className="min-w-full">
+        <table className="min-w-full table-col-dividers">
           <thead className="sticky top-0 z-30 bg-gray-50 dark:bg-gray-700">
             <tr>
               {/* Checkbox/Status/Campanha ficam fixos (sticky left) durante a rolagem horizontal
@@ -354,7 +354,7 @@ export default function CampaignsTable({
                 />
               </th>
               {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
+                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 240 : 150)
                 return (
                   <th
                     key={metric.id}
@@ -471,11 +471,11 @@ export default function CampaignsTable({
                   />
                 </td>
                 {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                  const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
+                  const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 240 : 150)
                   // "Últ. atualização": registros do instante de cada alteração feita pelo vmetrics.
                   if (metric.id === 'last_updates') {
                     return (
-                      <td key={metric.id} className="px-4 py-2 align-top" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
+                      <td key={metric.id} className="px-3 py-2 align-top" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
                         <LastUpdatesCell snapshots={changeSnapshots?.[campaign.id]} />
                       </td>
                     )
@@ -512,7 +512,7 @@ export default function CampaignsTable({
                 {totalBudget > 0 ? formatCurrency(totalBudget) : '-'}
               </td>
               {showMetrics && visibleMetrics.map((metric, index) => {
-                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 320 : 150)
+                const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 240 : 150)
                 return (
                   <td key={metric.id} className="sticky bottom-0 z-10 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap" style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}>
                     {metricTotals[index] === null ? '-' : formatMetricValue(metricTotals[index], metric.type, metric.id)}

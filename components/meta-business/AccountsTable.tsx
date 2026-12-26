@@ -166,7 +166,7 @@ export default function AccountsTable({
     return (
       <div className="space-y-4">
         <div className="overflow-x-auto">
-          <table className="min-w-full">
+          <table className="min-w-full table-col-dividers">
             <thead className="sticky top-0 z-30 bg-gray-50 dark:bg-gray-700">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom">
@@ -209,7 +209,7 @@ export default function AccountsTable({
           colunas fixas, sem impacto funcional), então voltamos à versão mais simples: flex-1
           min-h-0 continua fazendo a tabela ocupar exatamente a primeira dobra disponível. */}
       <div className="overflow-x-auto overflow-y-auto flex-1 min-h-0">
-        <table className="min-w-full">
+        <table className="min-w-full table-col-dividers">
           <thead className="sticky top-0 z-30 bg-gray-50 dark:bg-gray-700">
             <tr>
               {/* Status/Conta ficam fixos (sticky left) durante a rolagem horizontal pelas colunas
