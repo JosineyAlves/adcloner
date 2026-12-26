@@ -136,7 +136,8 @@ type RawBreakdown = Record<string, Record<string, number>>
 // `<dim>Spend` = GASTO da mesma dimensão (o breakdown `<dim>` guarda a receita).
 type BreakdownKey =
   | 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'device'
-  | 'countrySpend' | 'platformSpend' | 'placementSpend' | 'ageSpend' | 'deviceSpend'
+  | 'gender' | 'region'
+  | 'countrySpend' | 'platformSpend' | 'placementSpend' | 'ageSpend' | 'deviceSpend' | 'genderSpend' | 'regionSpend'
 type RawBreakdowns = Record<BreakdownKey, RawBreakdown>
 const emptyBreakdowns = (): RawBreakdowns => ({
   country: {},
@@ -150,7 +151,11 @@ const emptyBreakdowns = (): RawBreakdowns => ({
   age: {},
   ageSpend: {},
   device: {},
-  deviceSpend: {}
+  deviceSpend: {},
+  gender: {},
+  genderSpend: {},
+  region: {},
+  regionSpend: {}
 })
 
 function deriveBreakdown(
@@ -268,6 +273,14 @@ export default function DashboardPage() {
       rawBreakdowns.ageSpend,
       (a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)
     ),
+    [rawBreakdowns, convertMoney]
+  )
+  const genderBreakdown = useMemo(
+    () => withCost(rawBreakdowns.gender, rawBreakdowns.genderSpend, byRevenueThenCost),
+    [rawBreakdowns, convertMoney]
+  )
+  const regionBreakdown = useMemo(
+    () => withCost(rawBreakdowns.region, rawBreakdowns.regionSpend, byRevenueThenCost),
     [rawBreakdowns, convertMoney]
   )
   const deviceBreakdown = useMemo(
@@ -407,6 +420,10 @@ export default function DashboardPage() {
             addTo('ageSpend', data.age, currency, 'spend')
             addTo('device', data.device, currency)
             addTo('deviceSpend', data.device, currency, 'spend')
+            addTo('gender', data.gender, currency)
+            addTo('genderSpend', data.gender, currency, 'spend')
+            addTo('region', data.region, currency)
+            addTo('regionSpend', data.region, currency, 'spend')
           } catch (error) {
             console.error(`Error fetching breakdowns for account ${account.id}:`, error)
           }
@@ -737,6 +754,16 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Estado</h3>
+                  {breakdownsLoading ? (
+                    <div className="flex items-center justify-center h-32">
+                      <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
+                    </div>
+                  ) : (
+                    <BreakdownBarChart data={regionBreakdown} valueFormatter={formatCurrency} maxItems={8} costLabel="Gasto" valueLabel="Receita" />
+                  )}
+                </div>
+                <div className="card p-4">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Hora</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
@@ -784,6 +811,16 @@ export default function DashboardPage() {
                     </div>
                   ) : (
                     <BreakdownBarChart data={ageBreakdown} valueFormatter={formatCurrency} costLabel="Gasto" valueLabel="Receita" />
+                  )}
+                </div>
+                <div className="card p-4">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Gênero</h3>
+                  {breakdownsLoading ? (
+                    <div className="flex items-center justify-center h-32">
+                      <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
+                    </div>
+                  ) : (
+                    <BreakdownBarChart data={genderBreakdown} valueFormatter={formatCurrency} costLabel="Gasto" valueLabel="Receita" />
                   )}
                 </div>
                 <div className="card p-4">

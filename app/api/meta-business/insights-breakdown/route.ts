@@ -83,6 +83,18 @@ const DEVICE_LABELS: Record<string, string> = {
   mobile_web: 'Mobile'
 }
 
+const GENDER_LABELS: Record<string, string> = {
+  male: 'Masculino',
+  female: 'Feminino',
+  unknown: 'Desconhecido'
+}
+
+// A Meta devolve a região como "State of São Paulo" (ou só "São Paulo"); tira o prefixo para o
+// rótulo ficar curto no gráfico. Regiões de países diferentes com o mesmo nome se somam (raro).
+function cleanRegionLabel(label: string): string {
+  return label.replace(/^(State of|Estado de|Estado do|Estado da)\s+/i, '').trim()
+}
+
 const PLACEMENT_LABELS: Record<string, string> = {
   feed: 'Feed',
   right_hand_column: 'Coluna Direita',
@@ -174,7 +186,7 @@ export async function GET(request: NextRequest) {
       const stale = getLastGood<any>(cacheKey)
       return NextResponse.json(
         {
-          ...(stale?.data || { country: [], hour: [], weekday: [], platform: [], placement: [], age: [], device: [] }),
+          ...(stale?.data || { country: [], hour: [], weekday: [], platform: [], placement: [], age: [], device: [], gender: [], region: [] }),
           rateLimited: true,
           retryAfterSeconds: retryAfterSecondsFor(accountId),
           message: 'Limite de requisições da Meta atingido para esta conta. Aguarde antes de tentar novamente.'
@@ -204,7 +216,7 @@ export async function GET(request: NextRequest) {
         const stale = getLastGood<any>(cacheKey)
         return NextResponse.json(
           {
-            ...(stale?.data || { country: [], hour: [], weekday: [], platform: [], placement: [], age: [], device: [] }),
+            ...(stale?.data || { country: [], hour: [], weekday: [], platform: [], placement: [], age: [], device: [], gender: [], region: [] }),
             rateLimited: true,
             retryAfterSeconds: retryAfterSecondsFor(accountId),
             message: 'Limite de requisições da Meta atingido para esta conta. Aguarde antes de tentar novamente.'
@@ -213,7 +225,7 @@ export async function GET(request: NextRequest) {
         )
       }
 
-      const [countryRes, hourRes, dailyRes, platformRes, placementRes, ageRes, deviceRes] = responses
+      const [countryRes, hourRes, dailyRes, platformRes, placementRes, ageRes, deviceRes, genderRes, regionRes] = responses
 
       // País — uma linha por país já agregada no período inteiro pela própria API.
       const country: BreakdownRow[] = []
@@ -289,6 +301,8 @@ export async function GET(request: NextRequest) {
       if (placementRes.code !== 200) console.error('❌ Erro no breakdown de posicionamento:', placementRes.body)
       if (ageRes.code !== 200) console.error('❌ Erro no breakdown de idade:', ageRes.body)
       if (deviceRes.code !== 200) console.error('❌ Erro no breakdown de dispositivo:', deviceRes.body)
+      if (genderRes && genderRes.code !== 200) console.error('❌ Erro no breakdown de gênero:', genderRes.body)
+      if (regionRes && regionRes.code !== 200) console.error('❌ Erro no breakdown de região:', regionRes.body)
 
       const platform = platformRes.code === 200
         ? aggregateByField(platformRes.body, 'publisher_platform', PLATFORM_LABELS)
@@ -305,7 +319,28 @@ export async function GET(request: NextRequest) {
         ? aggregateByField(deviceRes.body, 'device_platform', DEVICE_LABELS)
         : []
 
-      const result = { country, hour, weekday: weekdayTotals, platform, placement, age, device }
+      const gender = genderRes?.code === 200
+        ? aggregateByField(genderRes.body, 'gender', GENDER_LABELS)
+        : []
+      // Região: agrega pelo rótulo já sem o prefixo "State of" (aggregateByField devolve ordenado por receita).
+      const regionRaw = regionRes?.code === 200 ? aggregateByField(regionRes.body, 'region') : []
+      const regionMap = new Map<string, BreakdownRow>()
+      for (const row of regionRaw) {
+        const label = cleanRegionLabel(row.label)
+        const existing = regionMap.get(label)
+        if (existing) {
+          existing.spend += row.spend
+          existing.impressions += row.impressions
+          existing.clicks += row.clicks
+          existing.conversions += row.conversions
+          existing.conversionValues += row.conversionValues
+        } else {
+          regionMap.set(label, { ...row, label })
+        }
+      }
+      const region = Array.from(regionMap.values()).sort((a, b) => b.conversionValues - a.conversionValues || b.spend - a.spend)
+
+      const result = { country, hour, weekday: weekdayTotals, platform, placement, age, device, gender, region }
 
       saveLastGood(cacheKey, result)
 

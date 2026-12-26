@@ -409,7 +409,7 @@ export class FacebookBatchAPI {
 
     // Ordem fixa — o índice de cada item aqui é usado posicionalmente em
     // app/api/meta-business/insights-breakdown/route.ts (responses[0]=country, [1]=hora,
-    // [2]=diário/dia da semana, [3]=plataforma, [4]=posicionamento, [5]=idade, [6]=dispositivo). `publisher_platform`
+    // [2]=diário/dia da semana, [3]=plataforma, [4]=posicionamento, [5]=idade, [6]=dispositivo, [7]=gênero, [8]=região). `publisher_platform`
     // e `platform_position` são combináveis com `age` na mesma tabela de "Permutations" da doc
     // oficial da Meta, mas mantemos cada dimensão em sua própria sub-requisição (sem cruzar) pra
     // manter a leitura de cada gráfico simples — 6 sub-requisições, ainda 1 única chamada HTTP de
@@ -451,6 +451,15 @@ export class FacebookBatchAPI {
       {
         method: 'GET',
         relative_url: `${accountId}/insights?fields=${fields}&level=account&limit=300&breakdowns=device_platform${dateParam}`
+      },
+      // [7]=gênero, [8]=região (no Brasil, o estado). Cada um sozinho, como idade/país.
+      {
+        method: 'GET',
+        relative_url: `${accountId}/insights?fields=${fields}&level=account&limit=300&breakdowns=gender${dateParam}`
+      },
+      {
+        method: 'GET',
+        relative_url: `${accountId}/insights?fields=${fields}&level=account&limit=500&breakdowns=region${dateParam}`
       }
     ]
   }
