@@ -64,6 +64,22 @@
     @apply border-r border-gray-200 dark:border-gray-700;
   }
 
+  /* Linhas alternadas (cor sim, cor não) + destaque ao passar o mouse, nas tabelas do Gerenciador.
+     Aplicado nas células (inclusive as fixas/sticky, que têm fundo opaco próprio) para a linha
+     inteira ficar da mesma cor. */
+  .table-col-dividers tbody tr:nth-child(even) > td {
+    background-color: rgb(249 250 251);
+  }
+  .dark .table-col-dividers tbody tr:nth-child(even) > td {
+    background-color: rgb(39 49 64);
+  }
+  .table-col-dividers tbody tr:hover > td {
+    background-color: rgb(243 244 246);
+  }
+  .dark .table-col-dividers tbody tr:hover > td {
+    background-color: rgb(55 65 81);
+  }
+
   .input-field {
     @apply w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-ds-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100;
   }

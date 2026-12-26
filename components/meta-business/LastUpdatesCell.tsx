@@ -16,8 +16,6 @@ export interface ChangeSnapshot {
   created_at: string
 }
 
-const VISIBLE_ENTRIES = 3
-
 function formatDateTime(iso: string, withYear = false): string {
   try {
     return new Intl.DateTimeFormat('pt-BR', {
@@ -70,10 +68,11 @@ const TONE_CLASS: Record<Tone, string> = {
   neutral: 'text-gray-900 dark:text-white'
 }
 
-// Coluna "Última atualização": para cada alteração feita pelo vmetrics (orçamento, ligar/pausar,
-// lance), o título da mudança e os números exatos do dia naquele instante — gasto, lucro, vendas e
-// ROAS (receita ÷ gasto). Valores monetários seguem a moeda de exibição escolhida (BRL/USD),
-// convertidos pela moeda da conta de cada registro.
+// Coluna "Última atualização": a alteração mais recente feita pelo vmetrics (orçamento ou lance) em
+// SEMPRE 3 linhas, todas do mesmo tamanho e sem quebra (a largura da coluna se ajusta ao texto):
+//   1) título da mudança  2) gasto e lucro do dia no momento  3) vendas · ROAS · data/hora.
+// Valores monetários seguem a moeda de exibição escolhida (BRL/USD), convertidos pela moeda da conta
+// de cada registro. ROAS = receita ÷ gasto.
 export default function LastUpdatesCell({ snapshots }: { snapshots?: ChangeSnapshot[] }) {
   const { convertMoney, formatMoney, activeCurrency } = useCurrency()
 
@@ -91,47 +90,29 @@ export default function LastUpdatesCell({ snapshots }: { snapshots?: ChangeSnaps
   const roasText = (roi: number | null) =>
     roi === null ? '—' : roi.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-  const tooltip = snapshots
-    .map((s) => `${formatDateTime(s.created_at, true)} — ${headlineOf(s, money).text}`)
-    .join('\n')
+  // Um registro por campanha/conjunto (o mais recente sobrescreve o anterior).
+  const s = snapshots[0]
+  const headline = headlineOf(s, money)
+  const unavailable = s.spend === null
 
   return (
-    <div className="flex flex-col gap-1.5 py-0.5 text-[10.5px] leading-[1.3]" title={tooltip}>
-      {snapshots.slice(0, VISIBLE_ENTRIES).map((s) => {
-        const headline = headlineOf(s, money)
-        return (
-          <div key={s.id} className="whitespace-normal">
-            <div className={`text-[11px] font-semibold leading-tight ${TONE_CLASS[headline.tone]}`}>{headline.text}</div>
-            {s.spend === null ? (
-              <div className="text-gray-500 dark:text-gray-400">Dados do momento indisponíveis</div>
-            ) : (
-              <>
-                <div className="text-gray-500 dark:text-gray-400">
-                  Gasto {money(s.spend, s.currency)}
-                  <span className="mx-0.5">·</span>
-                  Lucro {money(s.profit, s.currency)}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-0.5 text-gray-500 dark:text-gray-400">
-                  <span>{s.sales ?? 0} {s.sales === 1 ? 'venda' : 'vendas'}</span>
-                  <span>·</span>
-                  <span>ROAS {roasText(s.roi)}</span>
-                  <span>·</span>
-                  <span className="inline-flex items-center gap-0.5">
-                    <Clock className="w-2.5 h-2.5" />
-                    {formatDateTime(s.created_at)}
-                  </span>
-                </div>
-              </>
-            )}
-            {s.spend === null && (
-              <div className="mt-0.5 flex items-center gap-1 text-gray-500 dark:text-gray-400">
-                <Clock className="w-3 h-3" />
-                {formatDateTime(s.created_at)}
-              </div>
-            )}
-          </div>
-        )
-      })}
+    <div
+      className="flex flex-col text-[11px] leading-[1.25] whitespace-nowrap"
+      title={`${formatDateTime(s.created_at, true)} — ${headline.text}`}
+    >
+      <div className={`font-semibold ${TONE_CLASS[headline.tone]}`}>{headline.text}</div>
+      <div className="text-gray-500 dark:text-gray-400">
+        {unavailable ? 'Dados do momento indisponíveis' : `Gasto ${money(s.spend, s.currency)} · Lucro ${money(s.profit, s.currency)}`}
+      </div>
+      <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
+        {!unavailable && (
+          <span>
+            {s.sales ?? 0} {s.sales === 1 ? 'venda' : 'vendas'} · ROAS {roasText(s.roi)} ·
+          </span>
+        )}
+        <Clock className="w-2.5 h-2.5" />
+        <span>{formatDateTime(s.created_at)}</span>
+      </div>
     </div>
   )
 }
