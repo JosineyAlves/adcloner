@@ -68,16 +68,16 @@
      Aplicado nas células (inclusive as fixas/sticky, que têm fundo opaco próprio) para a linha
      inteira ficar da mesma cor. */
   .table-col-dividers tbody tr:nth-child(even) > td {
-    background-color: rgb(249 250 251);
-  }
-  .dark .table-col-dividers tbody tr:nth-child(even) > td {
-    background-color: rgb(39 49 64);
-  }
-  .table-col-dividers tbody tr:hover > td {
     background-color: rgb(243 244 246);
   }
+  .dark .table-col-dividers tbody tr:nth-child(even) > td {
+    background-color: rgb(43 53 68);
+  }
+  .table-col-dividers tbody tr:hover > td {
+    background-color: rgb(229 231 235);
+  }
   .dark .table-col-dividers tbody tr:hover > td {
-    background-color: rgb(55 65 81);
+    background-color: rgb(65 76 95);
   }
 
   .input-field {
