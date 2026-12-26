@@ -11,6 +11,7 @@ import Select from '@/components/ui/Select'
 import BreakdownBarChart from '@/components/dashboard/BreakdownBarChart'
 import HoursWithoutSalesChart, { HourlyFunnelRow } from '@/components/dashboard/HoursWithoutSalesChart'
 import PerformanceFunnel from '@/components/dashboard/PerformanceFunnel'
+import OrderBumpsCard from '@/components/dashboard/OrderBumpsCard'
 import { useApp } from '@/contexts/AppContext'
 import { useCurrency, useCurrencyPeriod } from '@/contexts/CurrencyContext'
 import CurrencySelector from '@/components/layout/CurrencySelector'
@@ -817,6 +818,9 @@ export default function DashboardPage() {
                 </div>
               </div>
             </section>
+
+            {/* Order Bumps — vendas extras da Greenn (bump chega como venda separada ligada à principal). */}
+            <OrderBumpsCard datePreset={datePreset} customRange={customRange} />
 
             {/* Horas sem Venda — em quais horários (Brasília) o gasto não vira venda. Os totais de
                 gasto/receita/ROI já estão nos cards do topo; aqui só o que é novo. */}
