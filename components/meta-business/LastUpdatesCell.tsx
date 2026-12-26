@@ -43,7 +43,7 @@ interface Headline {
   tone: Tone
 }
 
-// Título de cada alteração: "↑ Orçamento +30% (R$ 77,05 → R$ 100,16)", "▶ Ativado", "⏸ Pausado".
+// Título de cada alteração: "↑ Orçamento +30% (R$ 77,05 → R$ 100,16)". Ligar/pausar não é mais registrado.
 // Sem o valor anterior (registros antigos) mostra só o novo valor, sem seta nem %.
 function headlineOf(s: ChangeSnapshot, money: (v: number | null, c: string | null) => string): Headline {
   const d = s.detail || {}
@@ -61,10 +61,7 @@ function headlineOf(s: ChangeSnapshot, money: (v: number | null, c: string | nul
       tone: pct > 0 ? 'up' : pct < 0 ? 'down' : 'neutral'
     }
   }
-  if (d.status === 'ACTIVE') return { text: '▶ Ativado', tone: 'up' }
-  if (d.status === 'PAUSED') return { text: '⏸ Pausado', tone: 'down' }
-  if (d.status === 'ARCHIVED') return { text: 'Arquivado', tone: 'neutral' }
-  return { text: 'Status alterado', tone: 'neutral' }
+  return { text: 'Alteração', tone: 'neutral' }
 }
 
 const TONE_CLASS: Record<Tone, string> = {

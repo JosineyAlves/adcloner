@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
-import { startMetricsCapture, recordChangeSnapshot } from '@/lib/change-snapshots'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,9 +47,6 @@ export async function PATCH(request: NextRequest) {
       return token
     }
 
-    // Registros de "Últ. atualização" (gravados em paralelo ao laço; aguardados antes de responder).
-    const snapshotJobs: Promise<void>[] = []
-
     // Processar cada Ad Set individualmente para evitar rate limits
     for (const { id: adSetId, accountId } of targets) {
       try {
@@ -60,7 +56,6 @@ export async function PATCH(request: NextRequest) {
           continue
         }
 
-        const metricsCapture = startMetricsCapture(adSetId, accessToken)
         const response = await fetch(
           `https://graph.facebook.com/v23.0/${adSetId}`,
           {
@@ -85,17 +80,6 @@ export async function PATCH(request: NextRequest) {
           })
         } else {
           results.successful.push(adSetId)
-          snapshotJobs.push(
-            recordChangeSnapshot({
-              userId,
-              accountId,
-              entityType: 'adset',
-              entityId: adSetId,
-              action: 'status',
-              detail: { status },
-              metrics: metricsCapture
-            })
-          )
         }
       } catch (error) {
         console.error(`Error updating ad set ${adSetId}:`, error)
@@ -108,8 +92,6 @@ export async function PATCH(request: NextRequest) {
       // Pequena pausa entre requisições para evitar rate limit
       await new Promise(resolve => setTimeout(resolve, 100))
     }
-
-    await Promise.allSettled(snapshotJobs)
 
     return NextResponse.json({
       success: true,

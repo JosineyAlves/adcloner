@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
-import { startMetricsCapture, recordChangeSnapshot } from '@/lib/change-snapshots'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,9 +36,6 @@ export async function PATCH(
     }
 
     try {
-      // Números do instante da alteração ("Últ. atualização"): consulta disparada ANTES de aplicar a
-      // mudança e gravada só se a Meta confirmar — ver lib/change-snapshots.ts.
-      const metricsCapture = startMetricsCapture(campaignId, accessToken)
       // Atualizar status da campanha
       const response = await fetch(
         `https://graph.facebook.com/v23.0/${campaignId}`,
@@ -64,16 +60,6 @@ export async function PATCH(
           { status: 400 }
         )
       }
-
-      await recordChangeSnapshot({
-        userId,
-        accountId,
-        entityType: 'campaign',
-        entityId: campaignId,
-        action: 'status',
-        detail: { status },
-        metrics: metricsCapture
-      })
 
       return NextResponse.json({ 
         success: true, 

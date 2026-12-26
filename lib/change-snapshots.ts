@@ -215,6 +215,7 @@ export async function listSnapshots(
     .eq('user_id', userId)
     .eq('entity_type', entityType)
     .in('entity_id', ids)
+    .in('action', ['budget', 'bid']) // ligar/pausar NÃO entra na coluna (e não pode esconder o registro do orçamento)
     .order('created_at', { ascending: false })
     .limit(Math.min(ids.length * Math.max(perEntity, 5), 2000)) // folga p/ duplicados antigos
   if (error) throw new Error(error.message)

@@ -393,7 +393,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'last_updates',
     label: 'Última Atualização',
-    description: 'Mudança feita (orçamento, ligar/pausar, lance) com gasto, lucro, vendas e ROAS do dia naquele momento. Só registra alterações feitas pelo vmetrics. Só Campanhas e Conjuntos.',
+    description: 'Última mudança de orçamento ou lance com gasto, lucro, vendas e ROAS do dia naquele momento. Só registra alterações feitas pelo vmetrics. Só Campanhas e Conjuntos.',
     type: 'text',
     visible: false,
     order: 34,
