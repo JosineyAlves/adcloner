@@ -63,6 +63,8 @@ export async function POST(
       // mudança e gravada só se a Meta confirmar — ver lib/change-snapshots.ts.
       const metricsCapture = startMetricsCapture(adSetId, accessToken)
       const previousCapture = startPreviousValuesCapture(adSetId, accessToken)
+      // Espera a leitura do valor ANTERIOR terminar antes de aplicar a mudança (senão a Meta pode devolver já o novo).
+      await previousCapture
       const response = await fetch(
         `https://graph.facebook.com/v23.0/${adSetId}`,
         {

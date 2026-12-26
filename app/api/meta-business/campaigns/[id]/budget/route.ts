@@ -104,6 +104,8 @@ export async function POST(
     // mudança e gravada só se a Meta confirmar — ver lib/change-snapshots.ts.
     const metricsCapture = startMetricsCapture(campaignId, accessToken)
     const previousCapture = startPreviousValuesCapture(campaignId, accessToken)
+    // Espera a leitura do valor ANTERIOR terminar antes de aplicar a mudança (senão a Meta pode devolver já o novo).
+    await previousCapture
     // Atualizar orçamento da campanha usando POST conforme documentação
     const response = await fetch(
       `https://graph.facebook.com/v23.0/${campaignId}`,

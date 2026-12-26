@@ -84,8 +84,12 @@ export default function LastUpdatesCell({ snapshots }: { snapshots?: ChangeSnaps
     return <span className="text-sm text-gray-400 dark:text-gray-500">N/A</span>
   }
 
-  const money = (value: number | null, currency: string | null) =>
-    value === null ? '—' : formatMoney(convertMoney(value, (currency || 'USD').toUpperCase()))
+  // Negativo no padrão da referência: "R$ -2,57" (e não "-R$ 2,57").
+  const money = (value: number | null, currency: string | null) => {
+    if (value === null) return '—'
+    const converted = convertMoney(value, (currency || 'USD').toUpperCase())
+    return converted < 0 ? formatMoney(Math.abs(converted)).replace(/(\d)/, '-$1') : formatMoney(converted)
+  }
   const locale = activeCurrency === 'BRL' ? 'pt-BR' : 'en-US'
   const roasText = (roi: number | null) =>
     roi === null ? '—' : roi.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
