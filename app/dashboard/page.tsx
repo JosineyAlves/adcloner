@@ -11,7 +11,7 @@ import Select from '@/components/ui/Select'
 import BreakdownBarChart from '@/components/dashboard/BreakdownBarChart'
 import HoursWithoutSalesChart, { HourlyFunnelRow } from '@/components/dashboard/HoursWithoutSalesChart'
 import PerformanceFunnel from '@/components/dashboard/PerformanceFunnel'
-import OrderBumpsCard from '@/components/dashboard/OrderBumpsCard'
+import { useOrderBumps } from '@/hooks/useOrderBumps'
 import { useApp } from '@/contexts/AppContext'
 import { useCurrency, useCurrencyPeriod } from '@/contexts/CurrencyContext'
 import CurrencySelector from '@/components/layout/CurrencySelector'
@@ -198,6 +198,8 @@ export default function DashboardPage() {
   // convertidos aqui, na exibição (ver contexts/CurrencyContext.tsx).
   const { convertMoney, formatMoney: formatCurrency } = useCurrency()
   useCurrencyPeriod(datePreset, customRange)
+  // Order bumps (Greenn) — cards em Indicadores Derivados; só aparecem com as notificações de venda liberadas.
+  const orderBumps = useOrderBumps(datePreset, customRange)
 
   // Filtro por Conta de Anúncio — mesmo campo e mesmas opções ("Todas as Contas" + uma por
   // conta) usados no Meta Ads, pra padronizar. Vazio = agrega todas as contas habilitadas
@@ -725,6 +727,32 @@ export default function DashboardPage() {
                   size="secondary"
                   trend="neutral"
                 />
+                {orderBumps.allowed && (
+                  <>
+                    <StatsCard
+                      title="Order Bumps"
+                      value={orderBumps.summary ? orderBumps.summary.bumps.toLocaleString('pt-BR') : '—'}
+                      description={
+                        orderBumps.summary
+                          ? `Aceitação ${orderBumps.summary.rate === null ? '—' : `${orderBumps.summary.rate.toFixed(1).replace('.', ',')}%`} (${orderBumps.summary.bumps} em ${orderBumps.summary.mainSales} vendas)`
+                          : undefined
+                      }
+                      size="secondary"
+                      trend={orderBumps.summary && orderBumps.summary.bumps > 0 ? 'up' : 'neutral'}
+                    />
+                    <StatsCard
+                      title="Receita de Order Bumps"
+                      value={orderBumps.summary ? formatCurrency(orderBumps.summary.revenue) : '—'}
+                      description={
+                        orderBumps.summary
+                          ? `Comissão líquida · ${orderBumps.summary.share === null ? '—' : `${orderBumps.summary.share.toFixed(1).replace('.', ',')}%`} do total`
+                          : undefined
+                      }
+                      size="secondary"
+                      trend="neutral"
+                    />
+                  </>
+                )}
               </div>
             </section>
 
@@ -818,9 +846,6 @@ export default function DashboardPage() {
                 </div>
               </div>
             </section>
-
-            {/* Order Bumps — vendas extras da Greenn (bump chega como venda separada ligada à principal). */}
-            <OrderBumpsCard datePreset={datePreset} customRange={customRange} />
 
             {/* Horas sem Venda — em quais horários (Brasília) o gasto não vira venda. Os totais de
                 gasto/receita/ROI já estão nos cards do topo; aqui só o que é novo. */}

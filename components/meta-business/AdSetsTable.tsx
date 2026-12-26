@@ -11,6 +11,7 @@ import {
   Check, 
   X,
   AlertCircle,
+  Info,
   Target
 } from 'lucide-react'
 import { MetaAdSet } from '@/lib/types'
@@ -374,7 +375,7 @@ export default function AdSetsTable({
                     className={`relative px-3 py-3 text-left text-xs font-medium uppercase tracking-normal leading-tight align-bottom cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 ${sortConfig?.key === metric.id ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-gray-500 dark:text-gray-400'}`}
                     style={{ width: metricColWidth, minWidth: metricColWidth, maxWidth: metricColWidth }}
                   >
-                    <span className="block line-clamp-2">{metric.label}</span>
+                    <span className="block line-clamp-2">{metric.label}{metric.id === 'last_updates' && <Info className="inline-block w-3 h-3 ml-1 -mt-0.5 opacity-70" />}</span>
                     <ColumnResizeHandle
                       onMouseDown={startResize(metric.id, metricColWidth)}
                       onDoubleClick={() => autoFit(metric.id, [

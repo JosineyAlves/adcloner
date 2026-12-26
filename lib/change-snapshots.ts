@@ -74,6 +74,39 @@ export function startMetricsCapture(entityId: string, accessToken: string): Prom
   return run()
 }
 
+export interface PreviousValues {
+  dailyBudget: number | null
+  lifetimeBudget: number | null
+  bidAmount: number | null
+}
+
+/**
+ * Valores ATUAIS (antes da alteração) de orçamento e lance da campanha/conjunto, em unidades da
+ * moeda da conta (a Meta devolve em centavos). Disparado junto com startMetricsCapture, ANTES do
+ * POST de alteração; best-effort (null = não deu para ler). Alimenta o "de → para" da coluna
+ * "Última atualização".
+ */
+export function startPreviousValuesCapture(entityId: string, accessToken: string): Promise<PreviousValues | null> {
+  const run = async (): Promise<PreviousValues | null> => {
+    try {
+      const url =
+        `https://graph.facebook.com/v23.0/${encodeURIComponent(entityId)}` +
+        `?fields=daily_budget,lifetime_budget,bid_amount&access_token=${encodeURIComponent(accessToken)}`
+      const response = await fetch(url, { signal: AbortSignal.timeout(9000), cache: 'no-store' })
+      const data = await response.json()
+      if (data?.error) return null
+      const units = (v: unknown) => {
+        const n = Number(v)
+        return v !== undefined && v !== null && v !== '' && isFinite(n) && n > 0 ? n / 100 : null
+      }
+      return { dailyBudget: units(data.daily_budget), lifetimeBudget: units(data.lifetime_budget), bidAmount: units(data.bid_amount) }
+    } catch {
+      return null
+    }
+  }
+  return run()
+}
+
 async function currencyOfAccount(accountId: string): Promise<string | null> {
   try {
     const raw = accountId.replace(/^act_/, '')
@@ -96,6 +129,8 @@ export interface RecordArgs {
   action: SnapshotAction
   detail?: Record<string, unknown>
   metrics: Promise<EntityMetrics | null>
+  /** Valores de antes da alteração (orçamento/lance), para o "de → para". Opcional. */
+  previous?: Promise<PreviousValues | null>
 }
 
 /** Grava o registro da alteração (com os números do instante). Nunca lança erro. */
@@ -107,13 +142,23 @@ export async function recordChangeSnapshot(args: RecordArgs): Promise<void> {
     const profit = m ? m.revenue - m.spend : null
     const roi = m && m.spend > 0 ? m.revenue / m.spend : null
     const admin = getSupabaseAdmin()
+    // "De" do "de → para": só vale se for diferente do novo valor (senão a leitura pegou a mudança
+    // já aplicada e não sabemos o valor antigo).
+    let detail: Record<string, unknown> | null = args.detail ?? null
+    const prev = args.previous ? await args.previous : null
+    if (prev && detail) {
+      const lifetime = detail.budgetType === 'lifetime'
+      const before = args.action === 'budget' ? (lifetime ? prev.lifetimeBudget : prev.dailyBudget) : args.action === 'bid' ? prev.bidAmount : null
+      const after = args.action === 'budget' ? detail.budget : args.action === 'bid' ? detail.bidAmount : null
+      if (before !== null && typeof after === 'number' && Math.abs(before - after) > 0.004) detail = { ...detail, previous: before }
+    }
     const { data: inserted, error } = await admin.from('change_snapshots').insert({
       user_id: args.userId,
       account_id: accountId,
       entity_type: args.entityType,
       entity_id: args.entityId,
       action: args.action,
-      detail: args.detail ?? null,
+      detail,
       currency,
       spend: m?.spend ?? null,
       revenue: m?.revenue ?? null,

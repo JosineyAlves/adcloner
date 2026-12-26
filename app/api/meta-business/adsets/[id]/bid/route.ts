@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
-import { startMetricsCapture, recordChangeSnapshot } from '@/lib/change-snapshots'
+import { startMetricsCapture, startPreviousValuesCapture, recordChangeSnapshot } from '@/lib/change-snapshots'
 import { BID_AMOUNT_STRATEGIES } from '@/lib/bid-strategies'
 
 export const dynamic = 'force-dynamic'
@@ -62,6 +62,7 @@ export async function POST(
       // Números do instante da alteração ("Últ. atualização"): consulta disparada ANTES de aplicar a
       // mudança e gravada só se a Meta confirmar — ver lib/change-snapshots.ts.
       const metricsCapture = startMetricsCapture(adSetId, accessToken)
+      const previousCapture = startPreviousValuesCapture(adSetId, accessToken)
       const response = await fetch(
         `https://graph.facebook.com/v23.0/${adSetId}`,
         {
@@ -141,7 +142,8 @@ export async function POST(
         entityId: adSetId,
         action: 'bid',
         detail: { bidAmount },
-        metrics: metricsCapture
+        metrics: metricsCapture,
+        previous: previousCapture
       })
 
       return NextResponse.json({

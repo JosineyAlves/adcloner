@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
-import { startMetricsCapture, recordChangeSnapshot } from '@/lib/change-snapshots'
+import { startMetricsCapture, startPreviousValuesCapture, recordChangeSnapshot } from '@/lib/change-snapshots'
 
 export const dynamic = 'force-dynamic'
 
@@ -103,6 +103,7 @@ export async function POST(
     // Números do instante da alteração ("Últ. atualização"): consulta disparada ANTES de aplicar a
     // mudança e gravada só se a Meta confirmar — ver lib/change-snapshots.ts.
     const metricsCapture = startMetricsCapture(campaignId, accessToken)
+    const previousCapture = startPreviousValuesCapture(campaignId, accessToken)
     // Atualizar orçamento da campanha usando POST conforme documentação
     const response = await fetch(
       `https://graph.facebook.com/v23.0/${campaignId}`,
@@ -177,7 +178,8 @@ export async function POST(
       entityId: campaignId,
       action: 'budget',
       detail: { budget, budgetType },
-      metrics: metricsCapture
+      metrics: metricsCapture,
+        previous: previousCapture
     })
 
     console.log(`✅ Orçamento da campanha ${campaignId} atualizado com sucesso`)

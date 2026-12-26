@@ -392,8 +392,8 @@ export const ALL_METRICS: MetricConfig[] = [
   // 'bid_amount' (fora de DEFAULT_METRIC_IDS).
   {
     id: 'last_updates',
-    label: 'Últ. Atualização',
-    description: 'Gasto, lucro, vendas e ROI do dia no momento das últimas alterações feitas pelo vmetrics (orçamento, ligar/pausar, lance). Só Campanhas e Conjuntos.',
+    label: 'Última Atualização',
+    description: 'Mudança feita (orçamento, ligar/pausar, lance) com gasto, lucro, vendas e ROAS do dia naquele momento. Só registra alterações feitas pelo vmetrics. Só Campanhas e Conjuntos.',
     type: 'text',
     visible: false,
     order: 34,
