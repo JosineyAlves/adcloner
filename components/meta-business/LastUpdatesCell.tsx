@@ -93,6 +93,8 @@ export default function LastUpdatesCell({ snapshots }: { snapshots?: ChangeSnaps
   // Um registro por campanha/conjunto (o mais recente sobrescreve o anterior).
   const s = snapshots[0]
   const headline = headlineOf(s, money)
+  // Vindo do histórico da Meta (feito fora do vmetrics): só de → para e horário, sem números do momento.
+  const external = s.detail?.external === true
   const unavailable = s.spend === null
 
   return (
@@ -102,10 +104,14 @@ export default function LastUpdatesCell({ snapshots }: { snapshots?: ChangeSnaps
     >
       <div className={`font-semibold ${TONE_CLASS[headline.tone]}`}>{headline.text}</div>
       <div className="text-gray-500 dark:text-gray-400">
-        {unavailable ? 'Dados do momento indisponíveis' : `Gasto ${money(s.spend, s.currency)} · Lucro ${money(s.profit, s.currency)}`}
+        {external
+          ? `Alterado fora do vmetrics${s.detail?.app ? ` · ${s.detail.app}` : ''}`
+          : unavailable
+            ? 'Dados do momento indisponíveis'
+            : `Gasto ${money(s.spend, s.currency)} · Lucro ${money(s.profit, s.currency)}`}
       </div>
       <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
-        {!unavailable && (
+        {!unavailable && !external && (
           <span>
             {s.sales ?? 0} {s.sales === 1 ? 'venda' : 'vendas'} · ROAS {roasText(s.roi)} ·
           </span>

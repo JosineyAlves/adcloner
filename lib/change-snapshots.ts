@@ -138,6 +138,8 @@ export interface RecordArgs {
   metrics: Promise<EntityMetrics | null>
   /** Valores de antes da alteração (orçamento/lance), para o "de → para". Opcional. */
   previous?: Promise<PreviousValues | null>
+  /** Instante real da alteração (ISO). Só para mudanças vindas do histórico da Meta; padrão = agora. */
+  createdAt?: string
 }
 
 /** Grava o registro da alteração (com os números do instante). Nunca lança erro. */
@@ -171,7 +173,8 @@ export async function recordChangeSnapshot(args: RecordArgs): Promise<void> {
       revenue: m?.revenue ?? null,
       sales: m?.sales ?? null,
       profit,
-      roi
+      roi,
+      ...(args.createdAt ? { created_at: args.createdAt } : {})
     }).select('id').single()
     if (error) {
       console.error('[change-snapshots] falha ao gravar:', error.message)

@@ -254,6 +254,36 @@ export default function MetaBusinessPage() {
     }
   }, [lastUpdatesVisible, campaignIdsKey, adSetIdsKey, snapshotsVersion])
   const refreshSnapshots = useCallback(() => setSnapshotsVersion(v => v + 1), [])
+  // Mudanças de orçamento feitas FORA do vmetrics (Gerenciador da Meta etc.): confere o histórico de
+  // alterações da Meta ao abrir a tela e registra o que for novo (ver lib/external-budget-sync.ts).
+  // No máx. 1x a cada 5 min por conta; se algo foi registrado, recarrega a coluna.
+  const externalSyncAtRef = useRef<Record<string, number>>({})
+  const accountIdsKey = Array.from(new Set([...campaigns, ...adSets].map(e => String((e as any).account_id || '')).filter(Boolean))).sort().join(',')
+  useEffect(() => {
+    if (!lastUpdatesVisible || !accountIdsKey) return
+    const now = Date.now()
+    const due = accountIdsKey.split(',').filter(id => now - (externalSyncAtRef.current[id] || 0) > 5 * 60 * 1000)
+    if (due.length === 0) return
+    due.forEach(id => { externalSyncAtRef.current[id] = now })
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch('/api/meta-business/sync-external-changes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ accountIds: due })
+        })
+        const data = await res.json()
+        if (!cancelled && data?.success && data.recorded > 0) setSnapshotsVersion(v => v + 1)
+      } catch (error) {
+        console.error('Erro ao conferir histórico de alterações da Meta:', error)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [lastUpdatesVisible, accountIdsKey])
   // Colunas de ID só aparecem na aba do próprio nível (ID da Campanha → Campanhas, ID do Conjunto →
   // Conjuntos, ID do Anúncio → Anúncios), mesmo com todas marcadas no seletor de colunas — nas
   // outras abas seriam redundantes ou ficariam sempre "-". Contas não mostra nenhuma delas.
