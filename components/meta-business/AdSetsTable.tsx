@@ -193,7 +193,11 @@ export default function AdSetsTable({
   // Largura 0 = automática (coluna "Última atualização" se ajusta ao texto de 3 linhas); qualquer outro
   // valor é fixo (padrão da métrica ou o que o usuário arrastou).
   const colStyle = (id: string, w: number) =>
-    id === 'last_updates' && w === 0 ? { width: 1 } : { width: w, minWidth: w, maxWidth: w }
+    id === 'last_updates'
+      // Nunca fixa a largura máxima: o texto (3 linhas sem quebra) define o mínimo, então a coluna não
+      // pode ficar mais estreita que o conteúdo e invadir a vizinha; arrastar só serve para alargar.
+      ? (w === 0 ? { width: 1 } : { width: w, minWidth: w })
+      : { width: w, minWidth: w, maxWidth: w }
   const handleAutoFitName = () => autoFit('name', [...adSets.map(a => a.name), 'Conjunto'])
   const handleAutoFitBudget = () => autoFit('budget', [
     ...adSets.map(a => a.campaign_advantage_budget ? 'N/A' : formatCurrency(a.daily_budget || a.lifetime_budget || 0)),
