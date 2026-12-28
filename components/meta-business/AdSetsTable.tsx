@@ -24,6 +24,7 @@ import ColumnResizeHandle from './ColumnResizeHandle'
 import MetricsColumn from './MetricsColumn'
 import { useTableSort } from '@/hooks/useTableSort'
 import { useCurrency } from '@/contexts/CurrencyContext'
+import MetricValue from './MetricValue'
 import LastUpdatesCell, { ChangeSnapshot } from './LastUpdatesCell'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
 import toast from 'react-hot-toast'
@@ -551,7 +552,7 @@ export default function AdSetsTable({
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
                   return (
                     <td key={metric.id} className="px-4 py-3 text-sm text-gray-900 dark:text-white whitespace-nowrap" style={colStyle(metric.id, metricColWidth)}>
-                      {formattedValue}
+                      <MetricValue metricId={metric.id} value={value} formatted={formattedValue} formatMoney={formatCurrency} />
                     </td>
                   )
                 })}
@@ -572,7 +573,7 @@ export default function AdSetsTable({
                 const metricColWidth = getWidth(metric.id, metric.id === 'last_updates' ? 0 : 150)
                 return (
                   <td key={metric.id} className="sticky bottom-0 z-10 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap" style={colStyle(metric.id, metricColWidth)}>
-                    {metricTotals[index] === null ? '-' : formatMetricValue(metricTotals[index], metric.type, metric.id)}
+                    {metricTotals[index] === null ? '-' : <MetricValue metricId={metric.id} value={metricTotals[index]} formatted={formatMetricValue(metricTotals[index], metric.type, metric.id)} formatMoney={formatCurrency} />}
                   </td>
                 )
               })}
