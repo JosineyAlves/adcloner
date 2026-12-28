@@ -258,11 +258,16 @@ export default function MetaBusinessPage() {
   // alterações da Meta ao abrir a tela e registra o que for novo (ver lib/external-budget-sync.ts).
   // No máx. 1x a cada 5 min por conta; se algo foi registrado, recarrega a coluna.
   const externalSyncAtRef = useRef<Record<string, number>>({})
+  // Sobe a cada clique em "Atualizar": força nova conferência do histórico (ignora o intervalo de 5 min).
+  const [externalSyncTick, setExternalSyncTick] = useState(0)
+  const externalSyncTickSeenRef = useRef(0)
   const accountIdsKey = Array.from(new Set([...campaigns, ...adSets].map(e => String((e as any).account_id || '')).filter(Boolean))).sort().join(',')
   useEffect(() => {
     if (!lastUpdatesVisible || !accountIdsKey) return
     const now = Date.now()
-    const due = accountIdsKey.split(',').filter(id => now - (externalSyncAtRef.current[id] || 0) > 5 * 60 * 1000)
+    const forced = externalSyncTick !== externalSyncTickSeenRef.current
+    externalSyncTickSeenRef.current = externalSyncTick
+    const due = accountIdsKey.split(',').filter(id => forced || now - (externalSyncAtRef.current[id] || 0) > 5 * 60 * 1000)
     if (due.length === 0) return
     due.forEach(id => { externalSyncAtRef.current[id] = now })
     let cancelled = false
@@ -283,7 +288,7 @@ export default function MetaBusinessPage() {
     return () => {
       cancelled = true
     }
-  }, [lastUpdatesVisible, accountIdsKey])
+  }, [lastUpdatesVisible, accountIdsKey, externalSyncTick])
   // Colunas de ID só aparecem na aba do próprio nível (ID da Campanha → Campanhas, ID do Conjunto →
   // Conjuntos, ID do Anúncio → Anúncios), mesmo com todas marcadas no seletor de colunas — nas
   // outras abas seriam redundantes ou ficariam sempre "-". Contas não mostra nenhuma delas.
@@ -792,6 +797,7 @@ export default function MetaBusinessPage() {
     try {
       setIsRefreshing(true)
       await refreshAccounts()
+      setExternalSyncTick(t => t + 1) // confere também o histórico de alterações da Meta (coluna Última Atualização)
       // O botão Atualizar rebusca as contas do filtro atual (mesclando com as já carregadas de
       // outras contas) e marca todas como carregadas para o recorte atual.
       const refreshIds = neededAccountIds()
