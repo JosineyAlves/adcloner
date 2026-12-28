@@ -86,15 +86,22 @@ export interface PreviousValues {
  * POST de alteração; best-effort (null = não deu para ler). Alimenta o "de → para" da coluna
  * "Última atualização".
  */
-export function startPreviousValuesCapture(entityId: string, accessToken: string): Promise<PreviousValues | null> {
+export function startPreviousValuesCapture(
+  entityId: string,
+  accessToken: string,
+  entityType: SnapshotEntity = 'adset'
+): Promise<PreviousValues | null> {
   const run = async (): Promise<PreviousValues | null> => {
     try {
       const url =
         `https://graph.facebook.com/v23.0/${encodeURIComponent(entityId)}` +
-        `?fields=daily_budget,lifetime_budget,bid_amount&access_token=${encodeURIComponent(accessToken)}`
+        `?fields=${entityType === 'campaign' ? 'daily_budget,lifetime_budget' : 'daily_budget,lifetime_budget,bid_amount'}&access_token=${encodeURIComponent(accessToken)}`
       const response = await fetch(url, { signal: AbortSignal.timeout(9000), cache: 'no-store' })
       const data = await response.json()
-      if (data?.error) return null
+      if (data?.error) {
+        console.error('[change-snapshots] leitura do valor anterior falhou:', data.error.message)
+        return null
+      }
       const units = (v: unknown) => {
         const n = Number(v)
         return v !== undefined && v !== null && v !== '' && isFinite(n) && n > 0 ? n / 100 : null

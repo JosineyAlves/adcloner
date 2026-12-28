@@ -64,7 +64,7 @@ function headlineOf(s: ChangeSnapshot, money: (v: number | null, c: string | nul
 
 const TONE_CLASS: Record<Tone, string> = {
   up: 'text-green-600 dark:text-green-400',
-  down: 'text-red-600 dark:text-red-400',
+  down: 'text-amber-600 dark:text-amber-400', // redução = amarelo (aumento = verde), como na Deu ROI
   neutral: 'text-gray-900 dark:text-white'
 }
 

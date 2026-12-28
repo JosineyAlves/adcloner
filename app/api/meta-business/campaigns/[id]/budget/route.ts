@@ -103,7 +103,7 @@ export async function POST(
     // Números do instante da alteração ("Últ. atualização"): consulta disparada ANTES de aplicar a
     // mudança e gravada só se a Meta confirmar — ver lib/change-snapshots.ts.
     const metricsCapture = startMetricsCapture(campaignId, accessToken)
-    const previousCapture = startPreviousValuesCapture(campaignId, accessToken)
+    const previousCapture = startPreviousValuesCapture(campaignId, accessToken, 'campaign')
     // Espera a leitura do valor ANTERIOR terminar antes de aplicar a mudança (senão a Meta pode devolver já o novo).
     await previousCapture
     // Atualizar orçamento da campanha usando POST conforme documentação
