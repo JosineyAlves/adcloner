@@ -904,7 +904,6 @@ export default function DashboardPage() {
                   checkouts={metrics.totalCheckouts}
                   conversions={metrics.totalConversions}
                   spend={metrics.totalSpend}
-                  roiPercent={metrics.roi}
                   valueFormatter={formatCurrency}
                 />
               </div>

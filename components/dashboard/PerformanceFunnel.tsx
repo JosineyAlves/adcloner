@@ -1,14 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
-
 /**
  * Funil de performance do Dashboard: Impressões → Cliques no link → Page View → Initiate Checkout (IC)
  * → Conversões, com a taxa de passagem e a perda de cada etapa, o CUSTO de cada etapa (gasto ÷ valor
  * da etapa; CPM nas impressões e CPA nas compras), o agrupamento em duas fases ("Anúncio e página" e
- * "Checkout e pagamento") e conclusões em uma linha no rodapé. Ideias inspiradas no funil da Deu ROI.
- * O botão "Etapas" escolhe quais etapas aparecem (mínimo 2; a escolha fica salva no navegador).
+ * "Checkout e pagamento") e conclusão em uma linha no rodapé. Ideias inspiradas no funil da Deu ROI.
  *
  * Desktop: funil horizontal contínuo (cada segmento é um trapézio que termina na altura em que o
  * próximo começa). Mobile: o mesmo funil na vertical.
@@ -37,12 +33,9 @@ interface Props {
   conversions: number
   /** Gasto total do período, já na moeda de exibição. */
   spend: number
-  /** ROI do período em % ((receita − gasto) ÷ gasto); null se não houve gasto. */
-  roiPercent: number | null
   valueFormatter: (value: number) => string
 }
 
-const STORAGE_KEY = 'vmetrics_funnel_stages'
 const ALL_KEYS: StageKey[] = ['impressions', 'clicks', 'pageViews', 'checkouts', 'conversions']
 
 const fmtInt = (n: number) => n.toLocaleString('pt-BR')
@@ -94,44 +87,9 @@ export default function PerformanceFunnel({
   checkouts,
   conversions,
   spend,
-  roiPercent,
   valueFormatter
 }: Props) {
-  const [selected, setSelected] = useState<StageKey[]>(ALL_KEYS)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  // Escolha de etapas salva no navegador (sem localStorage no servidor/preview: tudo em try/catch).
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      const parsed = raw ? (JSON.parse(raw) as string[]) : null
-      const valid = parsed?.filter((k): k is StageKey => (ALL_KEYS as string[]).includes(k))
-      if (valid && valid.length >= 2) setSelected(ALL_KEYS.filter((k) => valid.includes(k)))
-    } catch {
-      /* sem preferência salva */
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const onClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onClick)
-    return () => document.removeEventListener('mousedown', onClick)
-  }, [menuOpen])
-
-  const toggleStage = (key: StageKey) => {
-    const next = selected.includes(key) ? selected.filter((k) => k !== key) : ALL_KEYS.filter((k) => k === key || selected.includes(k))
-    if (next.length < 2) return
-    setSelected(next)
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    } catch {
-      /* ignora */
-    }
-  }
+  const selected = ALL_KEYS
 
   const costOf = (value: number, perThousand = false): number | null =>
     value > 0 && spend > 0 ? (perThousand ? (spend / value) * 1000 : spend / value) : null
@@ -205,45 +163,8 @@ export default function PerformanceFunnel({
   // Conclusões em uma linha (calculadas sobre os totais, independem das etapas visíveis).
   const insights: string[] = []
   if (pageViews > 0 && conversions > 0) insights.push(`${fmtPct((conversions / pageViews) * 100)} das visitas viraram compra`)
-  if (checkouts > 0 && conversions > 0) {
-    const perSale = checkouts / conversions
-    insights.push(`${perSale.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} checkouts por compra`)
-  }
-
   return (
     <div>
-      {/* Botão "Etapas": escolhe quais etapas aparecem no funil */}
-      <div className="flex justify-end mb-2">
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="flex items-center gap-1.5 rounded-ds-md border border-gray-300 dark:border-gray-600 px-2.5 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Etapas
-          </button>
-          {menuOpen && (
-            <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg py-1">
-              {allStages.map((s) => {
-                const checked = selected.includes(s.key)
-                const locked = checked && n <= 2
-                return (
-                  <label
-                    key={s.key}
-                    className={`flex items-center gap-2 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-200 ${locked ? 'opacity-60' : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700'}`}
-                    title={locked ? 'Mantenha ao menos 2 etapas' : undefined}
-                  >
-                    <input type="checkbox" checked={checked} disabled={locked} onChange={() => toggleStage(s.key)} />
-                    {s.label}
-                  </label>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* ===== Desktop (horizontal, centralizado em largura reduzida) ===== */}
       <div className="hidden md:block mx-auto w-full max-w-2xl">
         {/* Fases: "Anúncio e página" | "Checkout e pagamento" */}
@@ -331,21 +252,12 @@ export default function PerformanceFunnel({
         })}
       </div>
 
-      {/* Conclusões em uma linha */}
-      {(insights.length > 0 || roiPercent !== null) && (
+      {/* Conclusão em uma linha */}
+      {insights.length > 0 && (
         <div className="mx-auto mt-4 flex w-full max-w-2xl flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 dark:border-gray-700 pt-3 text-xs text-gray-500 dark:text-gray-400">
           {insights.map((text) => (
             <span key={text}>{text}</span>
           ))}
-          {roiPercent !== null && (
-            <span className="ml-auto flex items-center gap-1">
-              ROI
-              <span className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${roiPercent >= 0 ? 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400'}`}>
-                {roiPercent >= 0 ? '+' : '−'}
-                {Math.abs(roiPercent).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
-              </span>
-            </span>
-          )}
         </div>
       )}
     </div>
