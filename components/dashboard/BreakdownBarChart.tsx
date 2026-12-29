@@ -14,7 +14,7 @@ interface BreakdownDatum {
   // Gasto e nº de vendas da mesma linha (opcionais). Quando alguma linha traz `cost`, o gráfico mostra
   // ao lado da receita o CPA (gasto ÷ vendas) em vez de uma segunda barra de gasto: a barra dá o
   // tamanho da receita e o CPA diz o quanto custou cada venda daquela linha. Linha que gastou e não
-  // vendeu continua visível, marcada como "sem vendas".
+  // vendeu continua visível, só com a receita R$ 0,00 (o gasto fica no balão de detalhes).
   cost?: number
   sales?: number
 }
@@ -89,9 +89,6 @@ export default function BreakdownBarChart({
                 {valueFormatter(row.value)}
                 {hasCost && cpa !== null && (
                   <span className="font-normal text-gray-500 dark:text-gray-400"> · CPA {valueFormatter(cpa)}</span>
-                )}
-                {hasCost && cpa === null && cost > 0 && (
-                  <span className="font-normal text-gray-500 dark:text-gray-400"> · {costLabel} {valueFormatter(cost)}</span>
                 )}
               </span>
             </div>

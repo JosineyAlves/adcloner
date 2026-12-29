@@ -181,7 +181,6 @@ function deriveBreakdown(
 
 const byValueDesc = (a: BreakdownRow, b: BreakdownRow) => b.value - a.value
 const WEEKDAY_ORDER = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-const AGE_ORDER = ['13-17', '18-24', '25-34', '35-44', '45-54', '55-64', '65+']
 
 type RawHourlyRow = HourlyFunnelRow & { currency: string }
 
@@ -283,7 +282,7 @@ export default function DashboardPage() {
       rawBreakdowns.age,
       rawBreakdowns.ageSpend,
       rawBreakdowns.ageSales,
-      (a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)
+      byRevenueThenCost
     ),
     [rawBreakdowns, convertMoney]
   )
