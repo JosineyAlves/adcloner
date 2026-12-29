@@ -1330,7 +1330,10 @@ export default function MetaBusinessPage() {
                   UTMify), em vez dos cards de estatísticas + barra de filtros em linha única que
                   existiam antes. */}
               <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 items-end">
+              {/* No desktop (lg+) as 2 últimas colunas (Data e os botões) têm largura do próprio conteúdo
+                  (`auto`) e Nome/Status/Conta dividem o resto: assim, quando aparece o botão de ações em
+                  massa (campanha selecionada) os botões não passam por cima do campo Data. */}
+              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 items-end ${activeTab === 'accounts' ? 'lg:grid-cols-[minmax(110px,1.3fr)_minmax(130px,1.1fr)_auto_auto]' : 'lg:grid-cols-[minmax(110px,1.3fr)_minmax(90px,0.7fr)_minmax(130px,1.1fr)_auto_auto]'}`}>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
                     Nome da {activeTab === 'campaigns' ? 'Campanha' : activeTab === 'adsets' ? 'Conjunto' : activeTab === 'ads' ? 'Anúncio' : 'Conta'}
@@ -1405,7 +1408,7 @@ export default function MetaBusinessPage() {
                     Ações em massa (BulkActionsMenu) segue o mesmo padrão — ao lado da engrenagem,
                     só aparece quando há seleção na aba atual — em vez de virar uma barra própria
                     dentro da tabela. */}
-                <div className={`flex items-center gap-2 sm:justify-end ${activeTab === 'accounts' ? 'lg:col-span-2' : ''}`}>
+                <div className="flex items-center gap-2 sm:justify-end">
                   {activeTab === 'campaigns' && selectedCampaigns.size > 0 && (
                     <BulkActionsMenu
                       selectedCount={selectedCampaigns.size}
