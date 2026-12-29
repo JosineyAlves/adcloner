@@ -319,6 +319,9 @@ export default function DashboardPage() {
     return Array.from(merged.values())
   }, [rawHourlyRows, convertMoney])
 
+  // Análise de UM dia (Hoje, Ontem ou data única): habilita o ROI acumulado do dia.
+  const singleDay = datePreset === 'today' || datePreset === 'yesterday' || (datePreset === 'custom' && !!customRange && customRange.since === customRange.until)
+
   const fetchDashboardData = useCallback(async () => {
     try {
       setIsRefreshing(true)
@@ -792,15 +795,6 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div className="card p-4">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Hora</h3>
-                  <HourlySalesColumns
-                    rows={hourlyRows}
-                    loading={hourlyLoading}
-                    valueFormatter={formatCurrency}
-                    incomplete={hourlyFlags.incomplete}
-                  />
-                </div>
-                <div className="card p-4">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Dia da Semana</h3>
                   {breakdownsLoading ? (
                     <div className="flex items-center justify-center h-32">
@@ -871,15 +865,51 @@ export default function DashboardPage() {
               </h2>
               <div className="card p-4">
                 <HoursWithoutSalesChart
+                  view="stats"
                   rows={hourlyRows}
                   loading={hourlyLoading}
                   valueFormatter={formatCurrency}
-                  singleDay={datePreset === 'today' || datePreset === 'yesterday' || (datePreset === 'custom' && !!customRange && customRange.since === customRange.until)}
+                  singleDay={singleDay}
                   timezoneWarning={hourlyFlags.timezoneWarning}
                   incomplete={hourlyFlags.incomplete}
                 />
               </div>
             </section>
+
+            {/* Vendas por Hora (24 colunas, horário de Brasília) ao lado do ROI acumulado do dia, cada um
+                na sua seção/card. O ROI só existe em análise de um dia; nos demais períodos a Vendas
+                por Hora ocupa a largura toda. */}
+            <div className={`grid grid-cols-1 gap-6 ${singleDay ? 'lg:grid-cols-2' : ''}`}>
+              <section>
+                <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+                  Vendas por Hora
+                </h2>
+                <div className="card p-4">
+                  <HourlySalesColumns
+                    rows={hourlyRows}
+                    loading={hourlyLoading}
+                    valueFormatter={formatCurrency}
+                    incomplete={hourlyFlags.incomplete}
+                  />
+                </div>
+              </section>
+              {singleDay && (
+                <section>
+                  <h2 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+                    ROI acumulado do dia
+                  </h2>
+                  <div className="card p-4">
+                    <HoursWithoutSalesChart
+                      view="roi"
+                      rows={hourlyRows}
+                      loading={hourlyLoading}
+                      valueFormatter={formatCurrency}
+                      singleDay={singleDay}
+                    />
+                  </div>
+                </section>
+              )}
+            </div>
 
             {/* Operação — funil de performance (impressões → cliques → page view → IC → conversões) */}
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">

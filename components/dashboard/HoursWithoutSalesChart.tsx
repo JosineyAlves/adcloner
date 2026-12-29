@@ -34,6 +34,12 @@ interface Props {
   timezoneWarning?: boolean
   /** Alguma conta atingiu o limite de requisições da Meta — dados podem estar incompletos. */
   incomplete?: boolean
+  /**
+   * 'stats' = só os indicadores de gasto sem venda (seção "Horas sem Venda");
+   * 'roi' = só a linha do ROI acumulado do dia (só em análise de um dia), que o Dashboard coloca
+   * numa seção própria, ao lado do card "Vendas por Hora".
+   */
+  view?: 'stats' | 'roi'
 }
 
 interface Slot {
@@ -110,10 +116,9 @@ function HourLabels({ slots }: { slots: Slot[] }) {
   )
 }
 
-export default function HoursWithoutSalesChart({ rows, loading, valueFormatter, singleDay, timezoneWarning, incomplete }: Props) {
+export default function HoursWithoutSalesChart({ rows, loading, valueFormatter, singleDay, timezoneWarning, incomplete, view = 'stats' }: Props) {
   const roiRef = useRef<HTMLDivElement>(null)
   const [roiWidth, setRoiWidth] = useState(400)
-  const [hoverBar, setHoverBar] = useState<number | null>(null)
   const [hoverRoi, setHoverRoi] = useState<number | null>(null)
 
   useEffect(() => {
@@ -181,6 +186,8 @@ export default function HoursWithoutSalesChart({ rows, loading, valueFormatter, 
     return { slots, acc, zones, zonesTotal, totalSpend, afterLastSale, lastSaleSlot, afterLastCheckout, lastCheckoutSlot }
   }, [rows, singleDay])
 
+  if (view === 'roi' && !singleDay) return null
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-32">
@@ -198,7 +205,6 @@ export default function HoursWithoutSalesChart({ rows, loading, valueFormatter, 
   }
 
   const { slots, acc, zones, zonesTotal, totalSpend, afterLastSale, lastSaleSlot, afterLastCheckout, lastCheckoutSlot } = model
-  const maxV = Math.max(...slots.map((s) => Math.max(s.spend, s.revenue)), 1)
   const zoneLabel = (z: Zone) => `${hh(slots[z.from].hour)}–${hh(slots[z.to].hour)}`
 
   const roiValues = acc.map((a) => roiOf(a.spend, a.revenue) ?? 0)
@@ -208,7 +214,33 @@ export default function HoursWithoutSalesChart({ rows, loading, valueFormatter, 
   const yOf = (v: number) => padY + ((hi - v) / (hi - lo || 1)) * (PLOT_H - padY * 2)
   const xOf = (i: number) => ((i + 0.5) * roiWidth) / 24
 
-  const zoneBand = 'absolute top-0 bottom-0 bg-gray-100 dark:bg-gray-700/40 border-x border-dashed border-gray-300 dark:border-gray-600 pointer-events-none'
+  if (view === 'roi') {
+    return (
+      <div>
+      <div ref={roiRef} className="relative w-full" style={{ height: PLOT_H }} onMouseLeave={() => setHoverRoi(null)}>
+        {hoverRoi !== null && (
+          <Tip xPct={((hoverRoi + 0.5) * 100) / 24}>
+            <p className="font-medium text-gray-900 dark:text-white">{hh(slots[hoverRoi].hour)} · ROI acumulado {fmtRoi(roiOf(acc[hoverRoi].spend, acc[hoverRoi].revenue))}</p>
+            <p>Gasto até aqui: <span className="tabular-nums">{valueFormatter(acc[hoverRoi].spend)}</span></p>
+            <p>Receita até aqui: <span className="tabular-nums">{valueFormatter(acc[hoverRoi].revenue)}</span></p>
+          </Tip>
+        )}
+        <svg width={roiWidth} height={PLOT_H} className="overflow-visible" role="img" aria-label="ROI acumulado por hora">
+          <line x1={0} x2={roiWidth} y1={yOf(0)} y2={yOf(0)} className="stroke-gray-300 dark:stroke-gray-600" strokeDasharray="3 3" />
+          <text x={2} y={yOf(0) - 3} fontSize={10} className="fill-gray-400">0%</text>
+          <polyline points={roiValues.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')} fill="none" className="stroke-gray-700 dark:stroke-gray-200" strokeWidth={2} strokeLinejoin="round" />
+          {roiValues.map((v, i) => (
+            <g key={i} onMouseEnter={() => setHoverRoi(i)}>
+              <circle cx={xOf(i)} cy={yOf(v)} r={10} fill="transparent" />
+              <circle cx={xOf(i)} cy={yOf(v)} r={hoverRoi === i ? 5.5 : 3.5} className={`${v >= 0 ? 'fill-brand-600' : 'fill-gray-400'} stroke-white dark:stroke-gray-800`} strokeWidth={2} />
+            </g>
+          ))}
+        </svg>
+      </div>
+      <HourLabels slots={slots} />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -241,81 +273,6 @@ export default function HoursWithoutSalesChart({ rows, loading, valueFormatter, 
           {incomplete && 'Uma ou mais contas atingiram o limite de requisições da Meta; os valores podem estar incompletos.'}
         </p>
       )}
-
-      <div className={`grid grid-cols-1 gap-6 ${singleDay ? 'lg:grid-cols-2' : ''}`}>
-        {/* Receita × Gasto por hora */}
-        <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="text-xs font-medium text-gray-600 dark:text-gray-300">Receita × Gasto por hora</h4>
-            <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-              <span className="flex items-center gap-1"><i className="inline-block w-2 h-2 rounded-full bg-brand-500" />Receita</span>
-              <span className="flex items-center gap-1"><i className="inline-block w-2 h-2 rounded-full bg-gray-400 dark:bg-gray-500" />Gasto</span>
-            </div>
-          </div>
-          <div className="relative" style={{ height: PLOT_H }} onMouseLeave={() => setHoverBar(null)}>
-            {hoverBar !== null && (
-              <Tip xPct={((hoverBar + 0.5) * 100) / 24}>
-                <p className="font-medium text-gray-900 dark:text-white">{hh(slots[hoverBar].hour)}–{hh((slots[hoverBar].hour + 1) % 24)}</p>
-                <p>Gasto: <span className="tabular-nums">{valueFormatter(slots[hoverBar].spend)}</span></p>
-                <p>Receita: <span className="tabular-nums">{valueFormatter(slots[hoverBar].revenue)}</span></p>
-                <p>{slots[hoverBar].conversions} venda{slots[hoverBar].conversions === 1 ? '' : 's'} · {slots[hoverBar].checkouts} checkout{slots[hoverBar].checkouts === 1 ? '' : 's'}</p>
-              </Tip>
-            )}
-            {zones.map((z) => (
-              <div key={z.from} className={zoneBand} style={{ left: `${(z.from * 100) / 24}%`, width: `${((z.to - z.from + 1) * 100) / 24}%` }} />
-            ))}
-            <div className="relative grid h-full" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
-              {slots.map((s, i) => (
-                <div
-                  key={i}
-                  className="relative hover:bg-gray-100/70 dark:hover:bg-gray-700/40"
-                  onMouseEnter={() => setHoverBar(i)}
-                >
-                  <div className="absolute left-0 right-0 top-0 h-1/2 flex items-end justify-center">
-                    <div className="w-[62%] max-w-[22px] rounded-t bg-brand-500" style={{ height: `${(s.revenue / maxV) * 92}%` }} />
-                  </div>
-                  <div className="absolute left-0 right-0 bottom-0 h-1/2 flex items-start justify-center">
-                    <div className="w-[62%] max-w-[22px] rounded-b bg-gray-400 dark:bg-gray-500" style={{ height: `${(s.spend / maxV) * 92}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="absolute left-0 right-0 top-1/2 h-px bg-gray-300 dark:bg-gray-600 pointer-events-none" />
-          </div>
-          <HourLabels slots={slots} />
-        </div>
-
-        {/* ROI acumulado do dia — só em análise de um dia */}
-        {singleDay && (
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-medium text-gray-600 dark:text-gray-300">ROI acumulado do dia</h4>
-              
-            </div>
-            <div ref={roiRef} className="relative w-full" style={{ height: PLOT_H }} onMouseLeave={() => setHoverRoi(null)}>
-              {hoverRoi !== null && (
-                <Tip xPct={((hoverRoi + 0.5) * 100) / 24}>
-                  <p className="font-medium text-gray-900 dark:text-white">{hh(slots[hoverRoi].hour)} · ROI acumulado {fmtRoi(roiOf(acc[hoverRoi].spend, acc[hoverRoi].revenue))}</p>
-                  <p>Gasto até aqui: <span className="tabular-nums">{valueFormatter(acc[hoverRoi].spend)}</span></p>
-                  <p>Receita até aqui: <span className="tabular-nums">{valueFormatter(acc[hoverRoi].revenue)}</span></p>
-                </Tip>
-              )}
-              <svg width={roiWidth} height={PLOT_H} className="overflow-visible" role="img" aria-label="ROI acumulado por hora">
-                <line x1={0} x2={roiWidth} y1={yOf(0)} y2={yOf(0)} className="stroke-gray-300 dark:stroke-gray-600" strokeDasharray="3 3" />
-                <text x={2} y={yOf(0) - 3} fontSize={10} className="fill-gray-400">0%</text>
-                <polyline points={roiValues.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')} fill="none" className="stroke-gray-700 dark:stroke-gray-200" strokeWidth={2} strokeLinejoin="round" />
-                {roiValues.map((v, i) => (
-                  <g key={i} onMouseEnter={() => setHoverRoi(i)}>
-                    <circle cx={xOf(i)} cy={yOf(v)} r={10} fill="transparent" />
-                    <circle cx={xOf(i)} cy={yOf(v)} r={hoverRoi === i ? 5.5 : 3.5} className={`${v >= 0 ? 'fill-brand-600' : 'fill-gray-400'} stroke-white dark:stroke-gray-800`} strokeWidth={2} />
-                  </g>
-                ))}
-              </svg>
-            </div>
-            <HourLabels slots={slots} />
-          </div>
-        )}
-      </div>
     </div>
   )
 }
