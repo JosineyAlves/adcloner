@@ -10,6 +10,7 @@ import DateSelector, { DateRange } from '@/components/dashboard/DateSelector'
 import Select from '@/components/ui/Select'
 import BreakdownBarChart from '@/components/dashboard/BreakdownBarChart'
 import HoursWithoutSalesChart, { HourlyFunnelRow } from '@/components/dashboard/HoursWithoutSalesChart'
+import HourlySalesColumns from '@/components/dashboard/HourlySalesColumns'
 import PerformanceFunnel from '@/components/dashboard/PerformanceFunnel'
 import { useOrderBumps } from '@/hooks/useOrderBumps'
 import { useApp } from '@/contexts/AppContext'
@@ -246,10 +247,6 @@ export default function DashboardPage() {
     b.value - a.value || b.cost - a.cost
   const countryBreakdown = useMemo(
     () => withCost(rawBreakdowns.country, rawBreakdowns.countrySpend, byRevenueThenCost),
-    [rawBreakdowns, convertMoney]
-  )
-  const hourBreakdown = useMemo(
-    () => deriveBreakdown(rawBreakdowns.hour, convertMoney, (a, b) => parseInt(a.label, 10) - parseInt(b.label, 10)),
     [rawBreakdowns, convertMoney]
   )
   const weekdayBreakdown = useMemo(
@@ -776,13 +773,12 @@ export default function DashboardPage() {
                 </div>
                 <div className="card p-4">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Hora</h3>
-                  {breakdownsLoading ? (
-                    <div className="flex items-center justify-center h-32">
-                      <RefreshCw className="w-5 h-5 animate-spin text-gray-400" />
-                    </div>
-                  ) : (
-                    <BreakdownBarChart data={hourBreakdown} valueFormatter={formatCurrency} maxItems={6} />
-                  )}
+                  <HourlySalesColumns
+                    rows={hourlyRows}
+                    loading={hourlyLoading}
+                    valueFormatter={formatCurrency}
+                    incomplete={hourlyFlags.incomplete}
+                  />
                 </div>
                 <div className="card p-4">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Vendas por Dia da Semana</h3>
