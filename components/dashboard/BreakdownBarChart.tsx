@@ -11,12 +11,9 @@ interface BreakdownDatum {
   label: string
   value: number
   secondaryLabel?: string
-  // Gasto e nº de vendas da mesma linha (opcionais). Quando alguma linha traz `cost`, o gráfico mostra
-  // ao lado da receita o CPA (gasto ÷ vendas) em vez de uma segunda barra de gasto: a barra dá o
-  // tamanho da receita e o CPA diz o quanto custou cada venda daquela linha. Linha que gastou e não
-  // vendeu continua visível, só com a receita R$ 0,00 (o gasto fica no balão de detalhes).
+  // Gasto da mesma linha (opcional). Quando alguma linha traz `cost`, o gráfico mostra uma
+  // segunda barra cinza (gasto) logo abaixo da barra de receita, na mesma escala.
   cost?: number
-  sales?: number
 }
 
 interface BreakdownBarChartProps {
@@ -24,8 +21,8 @@ interface BreakdownBarChartProps {
   valueFormatter: (value: number) => string
   emptyLabel?: string
   maxItems?: number
-  valueLabel?: string // legenda da barra (ex.: "Receita") — só aparece com `cost`
-  costLabel?: string // nome do gasto no balão de detalhes (ex.: "Gasto")
+  valueLabel?: string // legenda da barra principal (ex.: "Receita") — só aparece com `cost`
+  costLabel?: string // legenda da barra de gasto (ex.: "Gasto")
 }
 
 export default function BreakdownBarChart({
@@ -43,10 +40,9 @@ export default function BreakdownBarChart({
   const rest = maxItems ? sorted.slice(maxItems) : []
   const restTotal = rest.reduce((sum, d) => sum + d.value, 0)
   const restCost = rest.reduce((sum, d) => sum + (d.cost || 0), 0)
-  const restSales = rest.reduce((sum, d) => sum + (d.sales || 0), 0)
 
-  const rows: BreakdownDatum[] = restTotal > 0 || restCost > 0 ? [...limited, { label: 'Outros', value: restTotal, cost: restCost, sales: restSales }] : limited
-  const maxValue = Math.max(...rows.map((d) => d.value), 0)
+  const rows: BreakdownDatum[] = restTotal > 0 || restCost > 0 ? [...limited, { label: 'Outros', value: restTotal, cost: restCost }] : limited
+  const maxValue = Math.max(...rows.map((d) => Math.max(d.value, d.cost || 0)), 0)
 
   if (rows.length === 0) {
     return (
@@ -59,22 +55,21 @@ export default function BreakdownBarChart({
   return (
     <div className="space-y-2.5">
       {hasCost && (
-        <div className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
-          <span className="inline-block w-2 h-2 rounded-full bg-brand-500" />
-          {valueLabel} · CPA (custo por venda)
+        <div className="flex items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-brand-500" />{valueLabel}</span>
+          <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-gray-400" />{costLabel}</span>
         </div>
       )}
       {rows.map((row) => {
         const widthPct = maxValue > 0 ? Math.max((row.value / maxValue) * 100, row.value > 0 ? 2 : 0) : 0
         const cost = row.cost || 0
-        const sales = row.sales ?? 0
-        const cpa = hasCost && sales > 0 ? cost / sales : null
+        const costPct = maxValue > 0 && cost > 0 ? Math.max((cost / maxValue) * 100, 2) : 0
         const roas = hasCost && cost > 0 ? row.value / cost : null
         return (
           <div
             key={row.label}
             title={hasCost
-              ? `${row.label}\n${valueLabel}: ${valueFormatter(row.value)}\n${costLabel}: ${valueFormatter(cost)}\nVendas: ${Math.round(sales)}${cpa !== null ? `\nCPA: ${valueFormatter(cpa)}` : ''}${roas !== null ? `\nROAS: ${roas.toFixed(2)}` : ''}`
+              ? `${row.label}\n${valueLabel}: ${valueFormatter(row.value)}\n${costLabel}: ${valueFormatter(cost)}${roas !== null ? `\nROAS: ${roas.toFixed(2)}` : ''}`
               : `${row.label}: ${valueFormatter(row.value)}`}
             className="group"
           >
@@ -87,8 +82,8 @@ export default function BreakdownBarChart({
               </span>
               <span className="text-xs font-medium text-gray-900 dark:text-white tabular-nums shrink-0">
                 {valueFormatter(row.value)}
-                {hasCost && cpa !== null && (
-                  <span className="font-normal text-gray-500 dark:text-gray-400"> · CPA {valueFormatter(cpa)}</span>
+                {hasCost && (
+                  <span className="font-normal text-gray-400 dark:text-gray-500"> · {valueFormatter(cost)}</span>
                 )}
               </span>
             </div>
@@ -98,6 +93,14 @@ export default function BreakdownBarChart({
                 style={{ width: `${widthPct}%` }}
               />
             </div>
+            {hasCost && (
+              <div className="mt-1 h-2 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gray-400 dark:bg-gray-500 transition-all"
+                  style={{ width: `${costPct}%` }}
+                />
+              </div>
+            )}
           </div>
         )
       })}

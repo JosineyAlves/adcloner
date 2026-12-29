@@ -140,30 +140,22 @@ type BreakdownKey =
   | 'country' | 'hour' | 'weekday' | 'platform' | 'placement' | 'age' | 'device'
   | 'gender'
   | 'countrySpend' | 'platformSpend' | 'placementSpend' | 'ageSpend' | 'deviceSpend' | 'genderSpend'
-  // `<dim>Sales` = nº de vendas da mesma dimensão (para o CPA = gasto ÷ vendas).
-  | 'countrySales' | 'platformSales' | 'placementSales' | 'ageSales' | 'deviceSales' | 'genderSales'
 type RawBreakdowns = Record<BreakdownKey, RawBreakdown>
 const emptyBreakdowns = (): RawBreakdowns => ({
   country: {},
   countrySpend: {},
-  countrySales: {},
   hour: {},
   weekday: {},
   platform: {},
   platformSpend: {},
-  platformSales: {},
   placement: {},
   placementSpend: {},
-  placementSales: {},
   age: {},
   ageSpend: {},
-  ageSales: {},
   device: {},
   deviceSpend: {},
-  deviceSales: {},
   gender: {},
-  genderSpend: {},
-  genderSales: {}
+  genderSpend: {}
 })
 
 function deriveBreakdown(
@@ -181,6 +173,7 @@ function deriveBreakdown(
 
 const byValueDesc = (a: BreakdownRow, b: BreakdownRow) => b.value - a.value
 const WEEKDAY_ORDER = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const AGE_ORDER = ['13-17', '18-24', '25-34', '35-44', '45-54', '55-64', '65+']
 
 type RawHourlyRow = HourlyFunnelRow & { currency: string }
 
@@ -241,24 +234,19 @@ export default function DashboardPage() {
   const withCost = (
     revenueRaw: RawBreakdown,
     spendRaw: RawBreakdown,
-    salesRaw: RawBreakdown,
     sorter: (a: BreakdownRow & { cost: number }, b: BreakdownRow & { cost: number }) => number
   ) => {
     const revenue = new Map(deriveBreakdown(revenueRaw, convertMoney, byValueDesc).map((r) => [r.label, r.value]))
     const cost = new Map(deriveBreakdown(spendRaw, convertMoney, byValueDesc).map((r) => [r.label, r.value]))
-    // Vendas são contagem (não dinheiro): soma entre as contas sem converter moeda.
-    const sales = new Map(
-      Object.entries(salesRaw).map(([label, byCurrency]) => [label, Object.values(byCurrency).reduce((t, n) => t + n, 0)])
-    )
     const labels = new Set([...Array.from(revenue.keys()), ...Array.from(cost.keys())])
     return Array.from(labels)
-      .map((label) => ({ label, value: revenue.get(label) || 0, cost: cost.get(label) || 0, sales: sales.get(label) || 0 }))
+      .map((label) => ({ label, value: revenue.get(label) || 0, cost: cost.get(label) || 0 }))
       .sort(sorter)
   }
   const byRevenueThenCost = (a: { value: number; cost: number }, b: { value: number; cost: number }) =>
     b.value - a.value || b.cost - a.cost
   const countryBreakdown = useMemo(
-    () => withCost(rawBreakdowns.country, rawBreakdowns.countrySpend, rawBreakdowns.countrySales, byRevenueThenCost),
+    () => withCost(rawBreakdowns.country, rawBreakdowns.countrySpend, byRevenueThenCost),
     [rawBreakdowns, convertMoney]
   )
   const weekdayBreakdown = useMemo(
@@ -266,11 +254,11 @@ export default function DashboardPage() {
     [rawBreakdowns, convertMoney]
   )
   const platformBreakdown = useMemo(
-    () => withCost(rawBreakdowns.platform, rawBreakdowns.platformSpend, rawBreakdowns.platformSales, byRevenueThenCost),
+    () => withCost(rawBreakdowns.platform, rawBreakdowns.platformSpend, byRevenueThenCost),
     [rawBreakdowns, convertMoney]
   )
   const placementBreakdown = useMemo(
-    () => withCost(rawBreakdowns.placement, rawBreakdowns.placementSpend, rawBreakdowns.placementSales, byRevenueThenCost),
+    () => withCost(rawBreakdowns.placement, rawBreakdowns.placementSpend, byRevenueThenCost),
     [rawBreakdowns, convertMoney]
   )
   // Idade ordena pela própria faixa (18-24, 25-34, ...) em vez de por valor, senão a leitura de
@@ -281,17 +269,16 @@ export default function DashboardPage() {
     () => withCost(
       rawBreakdowns.age,
       rawBreakdowns.ageSpend,
-      rawBreakdowns.ageSales,
-      byRevenueThenCost
+      (a, b) => AGE_ORDER.indexOf(a.label) - AGE_ORDER.indexOf(b.label)
     ),
     [rawBreakdowns, convertMoney]
   )
   const genderBreakdown = useMemo(
-    () => withCost(rawBreakdowns.gender, rawBreakdowns.genderSpend, rawBreakdowns.genderSales, byRevenueThenCost),
+    () => withCost(rawBreakdowns.gender, rawBreakdowns.genderSpend, byRevenueThenCost),
     [rawBreakdowns, convertMoney]
   )
   const deviceBreakdown = useMemo(
-    () => withCost(rawBreakdowns.device, rawBreakdowns.deviceSpend, rawBreakdowns.deviceSales, byRevenueThenCost),
+    () => withCost(rawBreakdowns.device, rawBreakdowns.deviceSpend, byRevenueThenCost),
     [rawBreakdowns, convertMoney]
   )
   // Horas sem Venda: converte gasto/receita de cada conta ANTES de somar por (dia, hora).
@@ -401,7 +388,7 @@ export default function DashboardPage() {
     setBreakdownsLoading(true)
     try {
       const acc = emptyBreakdowns()
-      const addTo = (dim: BreakdownKey, rows: any[] | undefined, currency: string, field: 'conversionValues' | 'spend' | 'conversions' = 'conversionValues') => {
+      const addTo = (dim: BreakdownKey, rows: any[] | undefined, currency: string, field: 'conversionValues' | 'spend' = 'conversionValues') => {
         for (const row of rows || []) {
           const bucket = (acc[dim][row.label] ||= {})
           bucket[currency] = (bucket[currency] || 0) + (row[field] || 0)
@@ -420,24 +407,18 @@ export default function DashboardPage() {
             const currency = (account.currency || 'USD').toUpperCase()
             addTo('country', data.country, currency)
             addTo('countrySpend', data.country, currency, 'spend')
-            addTo('countrySales', data.country, currency, 'conversions')
             addTo('hour', data.hour, currency)
             addTo('weekday', data.weekday, currency)
             addTo('platform', data.platform, currency)
             addTo('platformSpend', data.platform, currency, 'spend')
-            addTo('platformSales', data.platform, currency, 'conversions')
             addTo('placement', data.placement, currency)
             addTo('placementSpend', data.placement, currency, 'spend')
-            addTo('placementSales', data.placement, currency, 'conversions')
             addTo('age', data.age, currency)
             addTo('ageSpend', data.age, currency, 'spend')
-            addTo('ageSales', data.age, currency, 'conversions')
             addTo('device', data.device, currency)
             addTo('deviceSpend', data.device, currency, 'spend')
-            addTo('deviceSales', data.device, currency, 'conversions')
             addTo('gender', data.gender, currency)
             addTo('genderSpend', data.gender, currency, 'spend')
-            addTo('genderSales', data.gender, currency, 'conversions')
           } catch (error) {
             console.error(`Error fetching breakdowns for account ${account.id}:`, error)
           }
