@@ -70,7 +70,6 @@ export default function BreakdownBarChart({
         const sales = row.sales ?? 0
         const cpa = hasCost && sales > 0 ? cost / sales : null
         const roas = hasCost && cost > 0 ? row.value / cost : null
-        const noSales = hasCost && sales <= 0 && row.value <= 0 && cost > 0
         return (
           <div
             key={row.label}
@@ -91,10 +90,8 @@ export default function BreakdownBarChart({
                 {hasCost && cpa !== null && (
                   <span className="font-normal text-gray-500 dark:text-gray-400"> · CPA {valueFormatter(cpa)}</span>
                 )}
-                {hasCost && cpa === null && (
-                  <span className="font-normal text-amber-600 dark:text-amber-400">
-                    {noSales ? ` · sem vendas (gasto ${valueFormatter(cost)})` : ' · CPA —'}
-                  </span>
+                {hasCost && cpa === null && cost > 0 && (
+                  <span className="font-normal text-gray-500 dark:text-gray-400"> · {costLabel} {valueFormatter(cost)}</span>
                 )}
               </span>
             </div>
