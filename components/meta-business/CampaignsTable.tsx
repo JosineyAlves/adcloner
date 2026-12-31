@@ -17,7 +17,7 @@ import {
 import { MetaCampaign } from '@/lib/types'
 import { MetricConfig } from '@/lib/metrics-config'
 import StatusToggle from './StatusToggle'
-import BudgetEditor, { lastBudgetChangeLabel } from './BudgetEditor'
+import BudgetEditor, { lastBudgetChangeLabel, BUDGET_COL_MIN_WIDTH } from './BudgetEditor'
 import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import { useTableSort } from '@/hooks/useTableSort'
@@ -207,7 +207,7 @@ export default function CampaignsTable({
   // Orçamento e de cada métrica visível — ver hooks/useResizableColumns.ts.
   const { getWidth, startResize, autoFit, resizingId } = useResizableColumns('campaigns')
   const nameColWidth = getWidth('name', 240)
-  const budgetColWidth = getWidth('budget', 140)
+  const budgetColWidth = Math.max(getWidth('budget', 190), BUDGET_COL_MIN_WIDTH)
   // Largura 0 = automática (coluna "Última atualização" se ajusta ao texto de 3 linhas); qualquer outro
   // valor é fixo (padrão da métrica ou o que o usuário arrastou).
   const colStyle = (id: string, w: number) =>
@@ -435,7 +435,7 @@ export default function CampaignsTable({
                     }}
                   />
                 </td>
-                <td className="px-6 py-3" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
+                <td className="py-3 pl-1.5 pr-3" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
                   <BudgetEditor
                     id={campaign.id}
                     // Sempre na moeda NATIVA da conta (é o que a Meta aceita/envia) — a coluna de

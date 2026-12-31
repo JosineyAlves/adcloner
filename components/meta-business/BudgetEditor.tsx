@@ -28,6 +28,9 @@ interface BudgetEditorProps {
 const QUICK_STEPS = [-30, -20, -10, 10, 20, 30]
 const POPOVER_WIDTH = 340
 
+// Largura mínima da coluna Orçamento nas tabelas: lápis + etiqueta CBO/ABO + valor/dia sem cortar.
+export const BUDGET_COL_MIN_WIDTH = 180
+
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 function parseNum(value: string): number | null {
@@ -321,42 +324,46 @@ export default function BudgetEditor({
     <>
       <div
         ref={triggerRef}
-        className={`flex items-center space-x-2 min-w-[140px] rounded px-3 py-0 transition-all duration-200 ${
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-ds-md py-0.5 pl-0 pr-2 transition-colors duration-150 ${
           canEdit
-            ? `cursor-pointer group border hover:bg-blue-50 hover:border-blue-200 hover:shadow-sm dark:hover:bg-white/5 dark:hover:border-gray-600 dark:hover:shadow-none ${
-                isEditing ? 'bg-blue-50 border-blue-200 dark:bg-white/5 dark:border-gray-600' : 'border-transparent'
+            ? `cursor-pointer group ${
+                isEditing ? 'bg-gray-100 dark:bg-white/5' : 'hover:bg-gray-100 dark:hover:bg-white/5'
               }`
-            : 'cursor-not-allowed opacity-60 border border-transparent'
+            : 'cursor-not-allowed opacity-60'
         }`}
         onClick={handleStartEdit}
         title={isEditing ? undefined : [getTooltipMessage(), approxLabel ? `Exibido como ${approxLabel}` : ''].filter(Boolean).join(' · ')}
       >
-        <div className="flex items-center space-x-2 flex-1">
-          {isNotApplicable ? (
-            <span className="text-sm font-medium text-gray-400 dark:text-gray-500">N/A</span>
-          ) : (
-            <>
-              <span className="text-sm font-medium text-gray-900 dark:text-white">
-                {formatCurrency(currentBudget)}
-              </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                {budgetType === 'daily' ? 'Diário' : 'Total'}
-              </span>
-            </>
-          )}
-          {canEdit && (
-            <div className={`w-1 h-1 bg-gray-300 rounded-full transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}></div>
-          )}
-        </div>
+        {/* Lápis à esquerda, em espaço reservado (a coluna não "pula" nem corta o ícone no hover). */}
+        <span
+          className={`flex h-4 w-4 flex-shrink-0 items-center justify-center transition-opacity ${
+            canEdit
+              ? isEditing
+                ? 'text-brand-700 opacity-100 dark:text-brand-500'
+                : 'text-gray-400 opacity-0 group-hover:opacity-100 dark:text-gray-400'
+              : 'opacity-0'
+          }`}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5">
+            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
+          </svg>
+        </span>
 
-        {canEdit && (
-          <div className={`transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-            <div className={`w-4 h-4 hover:text-blue-600 dark:hover:text-brand-500 ${isEditing ? 'text-blue-600 dark:text-brand-500' : 'text-gray-400'}`}>
-              <svg viewBox="0 0 16 16" fill="currentColor">
-                <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
-              </svg>
-            </div>
-          </div>
+        {isNotApplicable ? (
+          <span className="text-sm font-medium text-gray-400 dark:text-gray-500">N/A</span>
+        ) : (
+          <>
+            {canEdit && (
+              <span className="flex-shrink-0 rounded bg-gray-200 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                {level === 'campaign' ? 'CBO' : 'ABO'}
+              </span>
+            )}
+            <span className="whitespace-nowrap border-b border-dashed border-gray-400 text-sm font-medium text-gray-900 dark:border-gray-500 dark:text-white">
+              {formatCurrency(currentBudget)}
+              <span className="font-normal text-gray-500 dark:text-gray-400">{budgetType === 'daily' ? '/dia' : ' total'}</span>
+            </span>
+          </>
         )}
       </div>
 

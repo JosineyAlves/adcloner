@@ -107,7 +107,7 @@ export default function MetaBusinessPage() {
     readLocalCache<{ datePreset: string; customRange?: DateRange }>(LOCAL_CACHE_KEYS.sharedDateFilter)
   )[0]
 
-  const [activeTab, setActiveTab] = useState<'accounts' | 'campaigns' | 'adsets' | 'ads'>('accounts')
+  const [activeTab, setActiveTab] = useState<'accounts' | 'campaigns' | 'adsets' | 'ads'>('campaigns')
   const [datePreset, setDatePreset] = useState(() =>
     sharedDateFilter?.data.datePreset || cachedMetaBusiness?.data.datePreset || 'today'
   )
