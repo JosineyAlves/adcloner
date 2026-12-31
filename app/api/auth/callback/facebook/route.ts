@@ -47,14 +47,14 @@ function renderConnectionPage({
           justify-content: center;
           padding: 24px;
           font-family: 'Jura', Arial, sans-serif;
-          background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-          color: #111827;
+          background: #121212;
+          color: #ededed;
         }
         .card {
           width: 100%;
           max-width: 420px;
-          background: #ffffff;
-          border: 1px solid #e5e7eb;
+          background: #1c1c1c;
+          border: 1px solid #2e2e2e;
           border-radius: 0.75rem;
           box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
           padding: 40px 32px;
@@ -72,13 +72,13 @@ function renderConnectionPage({
           background: ${iconBg};
         }
         h1 { font-size: 20px; font-weight: 700; margin: 0 0 8px; color: ${accent}; }
-        p.message { font-size: 14px; color: #4b5563; margin: 0; line-height: 1.5; }
+        p.message { font-size: 14px; color: #a0a0a0; margin: 0; line-height: 1.5; }
         p.detail { font-size: 12px; color: #9ca3af; margin: 12px 0 0; }
       </style>
     </head>
     <body>
       <div class="card">
-        <img src="/logo.svg" alt="vmetrics" class="logo" />
+        <img src="/logo-dark.svg" alt="vmetrics" class="logo" />
         <div class="icon-wrap">${icon}</div>
         <h1>${heading}</h1>
         <p class="message">${message}</p>

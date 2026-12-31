@@ -39,7 +39,7 @@ export default function MainMetricsSelector({
         <span>Métricas</span>
         <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
         {visibleCount > 0 && (
-          <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">
+          <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-medium px-2 py-1 rounded-full">
             {visibleCount}
           </span>
         )}

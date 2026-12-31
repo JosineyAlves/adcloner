@@ -150,7 +150,7 @@ export default function BidEditor({
 
   if (isEditing) {
     return (
-      <div className="flex items-center space-x-2 min-w-[140px] bg-white border border-blue-300 rounded-lg shadow-sm">
+      <div className="flex items-center space-x-2 min-w-[140px] bg-white dark:bg-gray-800 border border-blue-300 dark:border-blue-700 rounded-lg shadow-sm">
         <div className="relative flex-1">
           <input
             ref={inputRef}

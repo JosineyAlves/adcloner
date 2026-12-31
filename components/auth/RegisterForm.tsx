@@ -114,7 +114,7 @@ export default function RegisterForm() {
                 Enviamos um link de confirmação para <strong>{formData.email}</strong>.
                 Abra seu email e confirme para poder entrar.
               </p>
-              <a href="/login" className="text-primary-600 hover:text-primary-700 font-medium">
+              <a href="/login" className="text-brand-500 hover:text-brand-300 font-medium">
                 Voltar para o login
               </a>
             </div>
@@ -134,7 +134,7 @@ export default function RegisterForm() {
                       value={formData.email}
                       onChange={handleInputChange}
                       required
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                       placeholder="seu@email.com"
                     />
                   </div>
@@ -154,7 +154,7 @@ export default function RegisterForm() {
                       onChange={handleInputChange}
                       required
                       minLength={6}
-                      className="w-full pl-10 pr-12 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                      className="w-full pl-10 pr-12 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                       placeholder="••••••••"
                     />
                     <button
@@ -181,7 +181,7 @@ export default function RegisterForm() {
                       onChange={handleInputChange}
                       required
                       minLength={6}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                       placeholder="••••••••"
                     />
                   </div>
@@ -204,7 +204,7 @@ export default function RegisterForm() {
               <div className="mt-6 text-center">
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Já tem uma conta?{' '}
-                  <a href="/login" className="text-primary-600 hover:text-primary-700 font-medium">
+                  <a href="/login" className="text-brand-500 hover:text-brand-300 font-medium">
                     Entrar
                   </a>
                 </p>

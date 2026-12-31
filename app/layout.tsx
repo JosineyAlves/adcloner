@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   // app/notificacoes/page.tsx). No iPhone o push só funciona com o app adicionado pelo Safari.
   manifest: '/manifest.webmanifest',
   icons: { apple: '/icons/apple-touch-icon.png?v=3' },
-  appleWebApp: { capable: true, title: 'vmetrics', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'vmetrics', statusBarStyle: 'black' },
 }
 
 // Explícito em vez de depender só do default implícito do App Router — garante
@@ -29,7 +29,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#CEFF00',
+  themeColor: '#121212',
+  colorScheme: 'dark',
 }
 
 export default function RootLayout({
@@ -38,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="pt-BR" className="dark h-full">
       <body className={`${jura.className} h-full`}>
         <AppProvider>
           {/* Estado do drawer mobile da Sidebar (ver contexts/SidebarContext.tsx) — precisa
@@ -54,7 +55,8 @@ export default function RootLayout({
               toastOptions={{
                 duration: 4000,
                 style: {
-                  background: '#363636',
+                  background: '#1c1c1c',
+                  border: '1px solid #2e2e2e',
                   color: '#fff',
                 },
               }}

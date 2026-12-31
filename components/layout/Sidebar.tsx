@@ -255,7 +255,10 @@ export default function Sidebar() {
         aria-hidden={!mobileOpen}
       >
         <div className="flex h-14 items-center justify-between border-b border-black/10 px-4">
-          <img src="/logo.svg" alt="vmetrics" className="h-6 w-auto max-w-[140px]" />
+          <div className="flex min-w-0 items-center gap-2">
+            <img src="/icon-logo.svg" alt="" className="h-7 w-7 flex-shrink-0" />
+            <span className="truncate text-xl font-medium tracking-wide text-black">vmetrics</span>
+          </div>
           <button
             onClick={closeMobile}
             aria-label="Fechar menu"
@@ -281,14 +284,16 @@ export default function Sidebar() {
         transition={{ duration: hydrated ? 0.2 : 0, ease: 'easeInOut' }}
         className="relative hidden md:flex h-full flex-col bg-brand-500 flex-shrink-0 overflow-hidden"
       >
-        {/* Logo/Brand — logo.svg (ícone + wordmark) expandida, icon-logo.svg (só o ícone,
-            já com o quadrado na cor de marca) recolhida. Arquivos fornecidos pelo usuário,
-            servidos de /public. */}
+        {/* Logo/Brand — símbolo (icon-logo.svg) + nome em texto quando expandida; só o símbolo quando
+            recolhida. */}
         <div className={`flex h-14 items-center border-b border-black/10 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
           {collapsed ? (
             <img src="/icon-logo.svg" alt="vmetrics" className="w-8 h-8 flex-shrink-0" />
           ) : (
-            <img src="/logo.svg" alt="vmetrics" className="h-6 w-auto max-w-[160px]" />
+            <div className="flex min-w-0 items-center gap-2">
+            <img src="/icon-logo.svg" alt="" className="h-7 w-7 flex-shrink-0" />
+            <span className="truncate text-xl font-medium tracking-wide text-black">vmetrics</span>
+          </div>
           )}
         </div>
 
