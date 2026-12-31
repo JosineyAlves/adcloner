@@ -189,7 +189,7 @@ export default function AdSetsTable({
   // Orçamento e de cada métrica visível — ver hooks/useResizableColumns.ts.
   const { getWidth, startResize, autoFit, resizingId } = useResizableColumns('adsets')
   const nameColWidth = getWidth('name', 240)
-  const budgetColWidth = Math.max(getWidth('budget', 190), BUDGET_COL_MIN_WIDTH)
+  const budgetColWidth = Math.max(getWidth('budget', 210), BUDGET_COL_MIN_WIDTH)
   // Largura 0 = automática (coluna "Última atualização" se ajusta ao texto de 3 linhas); qualquer outro
   // valor é fixo (padrão da métrica ou o que o usuário arrastou).
   const colStyle = (id: string, w: number) =>
@@ -445,7 +445,7 @@ export default function AdSetsTable({
                     }}
                   />
                 </td>
-                <td className="py-3 pl-1.5 pr-3" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
+                <td className="py-3 pl-4 pr-2" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
                   {adSet.campaign_advantage_budget ? (
                     // Campanha-pai usa CBO (Advantage Campaign Budget) — o orçamento vive na
                     // Campaign, o Ad Set não tem orçamento próprio pra editar (mesmo padrão de

@@ -28,8 +28,8 @@ interface BudgetEditorProps {
 const QUICK_STEPS = [-30, -20, -10, 10, 20, 30]
 const POPOVER_WIDTH = 340
 
-// Largura mínima da coluna Orçamento nas tabelas: lápis + etiqueta CBO/ABO + valor/dia sem cortar.
-export const BUDGET_COL_MIN_WIDTH = 180
+// Largura mínima da coluna Orçamento nas tabelas: etiqueta CBO/ABO + valor/dia + lápis sem cortar.
+export const BUDGET_COL_MIN_WIDTH = 200
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -324,9 +324,9 @@ export default function BudgetEditor({
     <>
       <div
         ref={triggerRef}
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-ds-md py-0.5 pl-0 pr-2 transition-colors duration-150 ${
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-ds-md py-0.5 pl-2 pr-1.5 transition-colors duration-150 ${
           canEdit
-            ? `cursor-pointer group ${
+            ? `cursor-pointer group/budget ${
                 isEditing ? 'bg-gray-100 dark:bg-white/5' : 'hover:bg-gray-100 dark:hover:bg-white/5'
               }`
             : 'cursor-not-allowed opacity-60'
@@ -334,22 +334,6 @@ export default function BudgetEditor({
         onClick={handleStartEdit}
         title={isEditing ? undefined : [getTooltipMessage(), approxLabel ? `Exibido como ${approxLabel}` : ''].filter(Boolean).join(' · ')}
       >
-        {/* Lápis à esquerda, em espaço reservado (a coluna não "pula" nem corta o ícone no hover). */}
-        <span
-          className={`flex h-4 w-4 flex-shrink-0 items-center justify-center transition-opacity ${
-            canEdit
-              ? isEditing
-                ? 'text-brand-700 opacity-100 dark:text-brand-500'
-                : 'text-gray-400 opacity-0 group-hover:opacity-100 dark:text-gray-400'
-              : 'opacity-0'
-          }`}
-          aria-hidden="true"
-        >
-          <svg viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5">
-            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
-          </svg>
-        </span>
-
         {isNotApplicable ? (
           <span className="text-sm font-medium text-gray-400 dark:text-gray-500">N/A</span>
         ) : (
@@ -365,6 +349,22 @@ export default function BudgetEditor({
             </span>
           </>
         )}
+        {/* Lápis à direita (padrão de todas as tabelas), em espaço reservado: a coluna não "pula" e o
+            ícone nunca é cortado. Só aparece com o mouse neste campo (grupo nomeado, não na linha). */}
+        <span
+          className={`flex h-4 w-4 flex-shrink-0 items-center justify-center transition-opacity ${
+            canEdit
+              ? isEditing
+                ? 'text-brand-700 opacity-100 dark:text-brand-500'
+                : 'text-gray-400 opacity-0 group-hover/budget:opacity-100 dark:text-gray-400'
+              : 'opacity-0'
+          }`}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5">
+            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
+          </svg>
+        </span>
       </div>
 
       {isEditing && pos &&

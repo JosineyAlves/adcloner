@@ -195,7 +195,7 @@ export default function BidEditor({
     <div
       className={`flex items-center space-x-2 min-w-[120px] rounded px-3 py-0 transition-all duration-200 ${
         canEdit
-          ? 'cursor-pointer group hover:bg-blue-50 hover:border-blue-200 border border-transparent hover:shadow-sm'
+          ? 'cursor-pointer group/bid border border-transparent hover:bg-blue-50 hover:border-blue-200 hover:shadow-sm dark:hover:bg-white/5 dark:hover:border-gray-600 dark:hover:shadow-none'
           : 'cursor-not-allowed opacity-60'
       }`}
       onClick={handleStartEdit}
@@ -212,12 +212,12 @@ export default function BidEditor({
           </span>
         )}
         {canEdit && (
-          <div className="w-1 h-1 bg-gray-300 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+          <div className="w-1 h-1 bg-gray-300 rounded-full opacity-0 group-hover/bid:opacity-100 transition-opacity"></div>
         )}
       </div>
 
       {canEdit && (
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="opacity-0 group-hover/bid:opacity-100 transition-opacity">
           <div className="w-4 h-4 text-gray-400 hover:text-blue-600">
             <svg viewBox="0 0 16 16" fill="currentColor">
               <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
