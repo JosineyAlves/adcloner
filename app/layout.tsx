@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Jura } from 'next/font/google'
 import './globals.css'
+import ThemeSync from '@/components/providers/ThemeSync'
+import { THEME_INIT_SCRIPT } from '@/lib/theme'
 import { Toaster } from 'react-hot-toast'
 import FacebookSDK from '@/components/providers/FacebookSDK'
 import VmetricsTooltip from '@/components/providers/VmetricsTooltip'
@@ -30,7 +32,6 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#121212',
-  colorScheme: 'dark',
 }
 
 export default function RootLayout({
@@ -39,8 +40,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR" className="dark h-full">
+    <html lang="pt-BR" className="dark h-full" suppressHydrationWarning>
       <body className={`${jura.className} h-full`}>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <ThemeSync />
         <AppProvider>
           {/* Estado do drawer mobile da Sidebar (ver contexts/SidebarContext.tsx) — precisa
               envolver toda a árvore porque Sidebar e PageHeader são componentes irmãos,
@@ -55,9 +58,9 @@ export default function RootLayout({
               toastOptions={{
                 duration: 4000,
                 style: {
-                  background: '#1c1c1c',
-                  border: '1px solid #2e2e2e',
-                  color: '#fff',
+                  background: 'var(--toast-bg)',
+                  border: '1px solid var(--toast-border)',
+                  color: 'var(--toast-text)',
                 },
               }}
             />

@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { Mail, Lock, Loader2, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
+import ThemeToggle from '@/components/layout/ThemeToggle'
 
 // Mensagens de erro do Supabase Auth traduzidas para o que faz sentido mostrar
 // ao usuário — a mensagem original em inglês nunca chega na tela.
@@ -66,7 +67,10 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-primary-50 to-primary-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="fixed right-4 top-4 w-24 rounded-ds-md bg-brand-500">
+        <ThemeToggle />
+      </div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -153,12 +157,12 @@ export default function LoginForm() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Não tem uma conta?{' '}
-              <a href="/register" className="text-brand-500 hover:text-brand-300 font-medium">
+              <a href="/register" className="text-gray-900 underline hover:text-gray-600 dark:text-brand-500 dark:no-underline dark:hover:text-brand-300 font-medium">
                 Criar conta
               </a>
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-              <a href="#" className="text-brand-500 hover:text-brand-300">
+              <a href="#" className="text-gray-900 underline hover:text-gray-600 dark:text-brand-500 dark:no-underline dark:hover:text-brand-300">
                 Esqueceu sua senha?
               </a>
             </p>

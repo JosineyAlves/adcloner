@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import ThemeToggle from './ThemeToggle'
 import { createClient } from '@/lib/supabase/client'
 import { getInitials } from '@/lib/utils'
 import { readLocalCache, writeLocalCache, LOCAL_CACHE_KEYS } from '@/lib/local-storage-cache'
@@ -271,6 +272,7 @@ export default function Sidebar() {
         {renderNavLinks(false, closeMobile)}
 
         <div className="border-t border-black/10 p-2.5 space-y-1">
+          <ThemeToggle />
           {renderAccountLink(false, closeMobile)}
           {renderLogoutButton(false)}
         </div>
@@ -301,6 +303,7 @@ export default function Sidebar() {
 
         {/* Área inferior: perfil + collapse + logout */}
         <div className="border-t border-black/10 p-2.5 space-y-1">
+          <ThemeToggle compact={collapsed} />
           {renderAccountLink(collapsed)}
 
           <button
