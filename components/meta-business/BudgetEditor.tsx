@@ -151,7 +151,7 @@ export default function BudgetEditor({
 
   if (isEditing) {
     return (
-      <div className="flex items-center space-x-2 min-w-[160px] bg-white dark:bg-gray-800 border border-blue-300 dark:border-blue-700 rounded-lg shadow-sm">
+      <div className="flex items-center space-x-2 min-w-[160px] bg-white dark:bg-gray-800 border border-blue-300 dark:border-brand-500/60 rounded-lg shadow-sm">
         <div className="relative flex-1">
           <input
             ref={inputRef}
@@ -159,7 +159,7 @@ export default function BudgetEditor({
             value={budget}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            className="w-full px-3 py-2 text-sm border-0 rounded-lg focus:outline-none focus:ring-0"
+            className="w-full px-3 py-2 text-sm border-0 rounded-lg bg-transparent text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-0"
             placeholder="0.00"
             disabled={isUpdating}
           />
@@ -174,7 +174,7 @@ export default function BudgetEditor({
             <button
               onClick={handleSave}
               disabled={isUpdating}
-              className="p-1 text-green-600 hover:text-green-700 hover:bg-green-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-1 text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-500/10 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Salvar"
             >
               {isUpdating ? (
@@ -187,7 +187,7 @@ export default function BudgetEditor({
             <button
               onClick={handleCancel}
               disabled={isUpdating}
-              className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 dark:hover:text-gray-200 dark:hover:bg-white/5 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title="Cancelar"
             >
               <X className="w-4 h-4" />
@@ -225,7 +225,7 @@ export default function BudgetEditor({
     <div 
       className={`flex items-center space-x-2 min-w-[140px] rounded px-3 py-0 transition-all duration-200 ${
         canEdit 
-          ? 'cursor-pointer group hover:bg-blue-50 hover:border-blue-200 border border-transparent hover:shadow-sm' 
+          ? 'cursor-pointer group border border-transparent hover:bg-blue-50 hover:border-blue-200 hover:shadow-sm dark:hover:bg-white/5 dark:hover:border-gray-600 dark:hover:shadow-none' 
           : 'cursor-not-allowed opacity-60'
       }`}
       onClick={handleStartEdit}
@@ -251,7 +251,7 @@ export default function BudgetEditor({
       
       {canEdit && (
         <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="w-4 h-4 text-gray-400 hover:text-blue-600">
+          <div className="w-4 h-4 text-gray-400 hover:text-blue-600 dark:text-gray-400 dark:hover:text-brand-500">
             <svg viewBox="0 0 16 16" fill="currentColor">
               <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
             </svg>
