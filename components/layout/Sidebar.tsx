@@ -54,8 +54,9 @@ export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [hydrated, setHydrated] = useState(false)
   const { mobileOpen, closeMobile } = useSidebar()
-  const salesNotifyAllowed = useSalesNotifyAccess()
-  const navigation = salesNotifyAllowed ? [...baseNavigation, notificationsItem] : baseNavigation
+  useSalesNotifyAccess()
+  // Notificações sempre é desenhado; o CSS o esconde de quem não tem acesso (globals.css).
+  const navigation = [...baseNavigation, notificationsItem]
 
   // Lê a preferência salva só no client (evita mismatch de hidratação do Next).
   useEffect(() => {
@@ -156,6 +157,8 @@ export default function Sidebar() {
             onClick={onNavigate}
             title={collapsedStyle ? item.name : undefined}
             className={`group relative flex items-center rounded-ds-md text-sm font-medium transition-colors duration-150 ${
+              item === notificationsItem ? 'sales-notify-only' : ''
+            } ${
               collapsedStyle ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
             } ${
               isActive

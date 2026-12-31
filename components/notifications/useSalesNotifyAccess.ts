@@ -1,29 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { setSalesNotifyFlag } from '@/lib/sales-notify-flag'
 
-// Resultado em memória do módulo: a Sidebar remonta a cada navegação, e sem isso o item
-// "Notificações" piscaria (some e reaparece) a cada troca de página.
-let cached: boolean | null = null
+// Uma consulta por carregamento do site: a Sidebar remonta a cada navegação.
+let checked = false
 
-// true só se o usuário logado está em SALES_NOTIFY_EMAILS (GET /api/notifications?access=1).
-export function useSalesNotifyAccess(): boolean {
-  const [allowed, setAllowed] = useState<boolean>(cached === true)
-
+// Confere se o usuário logado está em SALES_NOTIFY_EMAILS (GET /api/notifications?access=1) e
+// atualiza a marca que mostra ou esconde "Notificações". Se a consulta falhar, mantém a última.
+export function useSalesNotifyAccess() {
   useEffect(() => {
-    if (cached !== null) return
-    let active = true
+    if (checked) return
     fetch('/api/notifications?access=1', { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : { allowed: false }))
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        cached = d?.allowed === true
-        if (active) setAllowed(cached)
+        if (!d) return
+        checked = true
+        setSalesNotifyFlag(d.allowed === true)
       })
       .catch(() => {})
-    return () => {
-      active = false
-    }
   }, [])
-
-  return allowed
 }

@@ -115,3 +115,8 @@
   animation-duration: 350ms;
   animation-timing-function: ease-in-out;
 }
+
+/* "Notificações" é restrito: só aparece quando a conta tem acesso (ver lib/sales-notify-flag.ts). */
+html:not([data-sales-notify]) .sales-notify-only {
+  display: none;
+}
