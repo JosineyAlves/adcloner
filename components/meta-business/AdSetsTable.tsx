@@ -17,7 +17,7 @@ import {
 import { MetaAdSet } from '@/lib/types'
 import { MetricConfig } from '@/lib/metrics-config'
 import StatusToggle from './StatusToggle'
-import BudgetEditor from './BudgetEditor'
+import BudgetEditor, { lastBudgetChangeLabel } from './BudgetEditor'
 import BidEditor from './BidEditor'
 import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
@@ -461,6 +461,7 @@ export default function AdSetsTable({
                       currency={adSet.original_currency}
                       approxLabel={adSet.original_currency && adSet.original_currency !== activeCurrency ? `≈ ${formatCurrency(adSet.daily_budget || adSet.lifetime_budget || 0)}` : undefined}
                       budgetType={adSet.budget_type}
+                      lastChangeLabel={lastBudgetChangeLabel(changeSnapshots?.[adSet.id])}
                       onUpdate={async (id, budget, budgetType) => {
                         try {
                           const response = await fetch(`/api/meta-business/adsets/${id}/budget`, {

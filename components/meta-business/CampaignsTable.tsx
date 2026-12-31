@@ -17,7 +17,7 @@ import {
 import { MetaCampaign } from '@/lib/types'
 import { MetricConfig } from '@/lib/metrics-config'
 import StatusToggle from './StatusToggle'
-import BudgetEditor from './BudgetEditor'
+import BudgetEditor, { lastBudgetChangeLabel } from './BudgetEditor'
 import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import { useTableSort } from '@/hooks/useTableSort'
@@ -444,6 +444,7 @@ export default function CampaignsTable({
                     currency={campaign.original_currency}
                     approxLabel={campaign.original_currency && campaign.original_currency !== activeCurrency ? `≈ ${formatCurrency(campaign.daily_budget || campaign.lifetime_budget || 0)}` : undefined}
                     budgetType={campaign.budget_type}
+                    lastChangeLabel={lastBudgetChangeLabel(changeSnapshots?.[campaign.id])}
                     onUpdate={async (id, budget, budgetType) => {
                       try {
                         const response = await fetch(`/api/meta-business/campaigns/${id}/budget`, {

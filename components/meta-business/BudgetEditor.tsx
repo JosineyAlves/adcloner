@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { DollarSign, Check, X, Loader2 } from 'lucide-react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
+import { X, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { formatMoneyValue } from '@/lib/display-currency'
+import type { ChangeSnapshot } from './LastUpdatesCell'
 
 interface BudgetEditorProps {
   id: string
@@ -12,12 +14,47 @@ interface BudgetEditorProps {
   onUpdate: (id: string, budget: number, budgetType: 'daily' | 'lifetime') => Promise<void>
   disabled?: boolean
   currency?: string
-  // Valor aproximado na moeda de exibição (só para o tooltip; o valor editável é sempre o nativo)
+  // Valor aproximado na moeda de exibição (tooltip e popover; o valor editável é sempre o nativo)
   approxLabel?: string
+  // "Última alteração: 30/12 às 11:12" (ver lastBudgetChangeLabel), mostrado no popover
+  lastChangeLabel?: string
   minValue?: number
   maxValue?: number
   isCBO?: boolean
   level?: 'campaign' | 'adset'
+}
+
+// Atalhos de variação do popover (em %). Cada um calcula em cima do orçamento ATUAL, sem acumular.
+const QUICK_STEPS = [-30, -20, -10, 10, 20, 30]
+const POPOVER_WIDTH = 340
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+function parseNum(value: string): number | null {
+  const n = parseFloat(value.replace(/[^\d,.-]/g, '').replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+/** Texto "Última alteração: 30/12 às 11:12" a partir dos registros da coluna "Últ. atualização". */
+export function lastBudgetChangeLabel(snapshots?: ChangeSnapshot[]): string | undefined {
+  const list = (snapshots || []).filter((s) => s.action === 'budget')
+  if (list.length === 0) return undefined
+  const last = list.reduce((a, b) => (new Date(b.created_at) > new Date(a.created_at) ? b : a))
+  try {
+    const when = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    })
+      .format(new Date(last.created_at))
+      .replace(', ', ' às ')
+    return `Última alteração: ${when}${last.detail?.external ? ' (fora do vmetrics)' : ''}`
+  } catch {
+    return undefined
+  }
 }
 
 export default function BudgetEditor({
@@ -28,97 +65,182 @@ export default function BudgetEditor({
   disabled = false,
   currency: currencyProp = 'USD',
   approxLabel,
+  lastChangeLabel,
   minValue = 0.01, // $0.01 (1 centavo)
   maxValue = 1000000,
   isCBO = false,
   level = 'campaign'
 }: BudgetEditorProps) {
   const [isEditing, setIsEditing] = useState(false)
-  const [budget, setBudget] = useState(currentBudget.toString())
+  const [budget, setBudget] = useState(currentBudget.toFixed(2))
+  const [mode, setMode] = useState<'abs' | 'pct'>('abs')
+  const [picked, setPicked] = useState<number | null>(null)
   const [isUpdating, setIsUpdating] = useState(false)
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; width: number } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const triggerRef = useRef<HTMLDivElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
 
   // Formatar valor para exibição — padrão USD/en-US do app inteiro (ver seção 25), sem conversão.
   const currency = (currencyProp || 'USD').toUpperCase()
   const formatCurrency = (value: number) => formatMoneyValue(value, currency)
+  const symbol = (() => {
+    try {
+      return (
+        new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'en-US', { style: 'currency', currency })
+          .formatToParts(0)
+          .find((p) => p.type === 'currency')?.value ?? currency
+      )
+    } catch {
+      return currency
+    }
+  })()
+  const budgetLabel = budgetType === 'daily' ? 'diário' : 'total'
 
-  // Converter valor de entrada (sem conversão de moeda)
-  const parseToReais = (value: string) => {
-    const cleanValue = value.replace(/[^\d,.-]/g, '')
-    const numericValue = parseFloat(cleanValue.replace(',', '.'))
-    return Math.round(numericValue * 100) / 100
-  }
+  // Posiciona o popover logo abaixo do campo (ou acima, se não couber); acompanha rolagem e resize.
+  const place = useCallback(() => {
+    const el = triggerRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const margin = 12
+    const width = Math.min(POPOVER_WIDTH, window.innerWidth - margin * 2)
+    const left = Math.max(margin, Math.min(r.left, window.innerWidth - width - margin))
+    const height = popRef.current?.offsetHeight ?? 400
+    if (r.bottom + 8 + height > window.innerHeight && r.top - 8 - height > 0) {
+      setPos({ left, bottom: window.innerHeight - r.top + 8, width })
+    } else {
+      setPos({ left, top: Math.max(margin, Math.min(r.bottom + 8, window.innerHeight - height - margin)), width })
+    }
+  }, [])
 
-  // Converter valor bruto para o formato do campo de entrada (padrão americano: ponto decimal)
-  const parseFromReais = (reais: number) => {
-    return reais.toFixed(2)
-  }
+  useLayoutEffect(() => {
+    if (!isEditing) {
+      setPos(null)
+      return
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [isEditing, place])
 
+  const popoverReady = isEditing && pos !== null
   useEffect(() => {
-    if (isEditing && inputRef.current) {
+    if (popoverReady && inputRef.current) {
       inputRef.current.focus()
       inputRef.current.select()
     }
-  }, [isEditing])
+  }, [popoverReady])
 
   useEffect(() => {
-    setBudget(parseFromReais(currentBudget))
-  }, [currentBudget])
+    if (!isEditing) setBudget(currentBudget.toFixed(2))
+  }, [currentBudget, isEditing])
+
+  const resetEdit = () => {
+    setIsEditing(false)
+    setMode('abs')
+    setPicked(null)
+    setBudget(currentBudget.toFixed(2))
+  }
+
+  // Fecha ao clicar fora ou apertar Esc.
+  useEffect(() => {
+    if (!isEditing) return
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (popRef.current?.contains(t) || triggerRef.current?.contains(t)) return
+      resetEdit()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') resetEdit()
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, currentBudget])
 
   const handleStartEdit = () => {
     if (disabled) return
-    
+
     if (level === 'campaign' && !isCBO) {
       toast.error('Esta campanha não usa CBO. Edite o orçamento no nível do Conjunto de Anúncios.')
       return
     }
-    
+
     if (level === 'adset' && isCBO) {
       toast.error('Esta campanha usa CBO. Edite o orçamento no nível da Campanha.')
       return
     }
-    
+
+    if (isEditing) return resetEdit()
+    setMode('abs')
+    setPicked(null)
+    setBudget(currentBudget.toFixed(2))
     setIsEditing(true)
-    setBudget(parseFromReais(currentBudget))
   }
 
-  const handleCancel = () => {
-    setIsEditing(false)
-    setBudget(parseFromReais(currentBudget))
+  // Valor final em moeda da conta: digitado direto ($) ou calculado pela variação (%).
+  const typed = parseNum(budget)
+  const target = typed === null ? null : mode === 'abs' ? round2(typed) : round2(currentBudget * (1 + typed / 100))
+  const current2 = round2(currentBudget)
+
+  let hint: { text: string; tone: 'neutral' | 'up' | 'down' | 'err' } = { text: 'sem alteração', tone: 'neutral' }
+  if (budget.trim() === '') {
+    hint = { text: 'sem alteração', tone: 'neutral' }
+  } else if (target === null) {
+    hint = { text: 'valor inválido', tone: 'err' }
+  } else if (target < minValue) {
+    hint = { text: `valor mínimo: ${formatCurrency(minValue)}`, tone: 'err' }
+  } else if (target > maxValue) {
+    hint = { text: `valor máximo: ${formatCurrency(maxValue)}`, tone: 'err' }
+  } else if (target !== current2) {
+    const diff = round2(target - current2)
+    const pct = mode === 'pct' ? (typed as number) : current2 > 0 ? (target / current2 - 1) * 100 : null
+    const pctText = pct === null ? '' : ` (${pct > 0 ? '+' : '−'}${String(Math.round(Math.abs(pct) * 10) / 10).replace('.', ',')}%)`
+    hint = {
+      text: `${mode === 'pct' ? `Novo valor: ${formatCurrency(target)} · ` : ''}${diff > 0 ? '+' : '−'}${formatCurrency(Math.abs(diff))}${pctText}`,
+      tone: diff > 0 ? 'up' : 'down'
+    }
   }
+  const canApply = hint.tone === 'up' || hint.tone === 'down'
 
   const handleSave = async () => {
     if (disabled || isUpdating) return
 
-    const numericBudget = parseToReais(budget)
-    
-    if (isNaN(numericBudget) || numericBudget < minValue) {
+    if (target === null || target < minValue) {
       toast.error(`Valor mínimo: ${formatCurrency(minValue)}`)
       return
     }
 
-    if (numericBudget > maxValue) {
+    if (target > maxValue) {
       toast.error(`Valor máximo: ${formatCurrency(maxValue)}`)
       return
     }
 
-    if (numericBudget === currentBudget) {
-      setIsEditing(false)
+    if (target === current2) {
+      resetEdit()
       return
     }
 
     setIsUpdating(true)
     try {
-      await onUpdate(id, numericBudget, budgetType)
-      toast.success(`Orçamento ${budgetType === 'daily' ? 'diário' : 'total'} atualizado para ${formatCurrency(numericBudget)}`)
+      await onUpdate(id, target, budgetType)
+      toast.success(`Orçamento ${budgetLabel} atualizado para ${formatCurrency(target)}`)
       setIsEditing(false)
+      setMode('abs')
+      setPicked(null)
     } catch (error: any) {
       console.error('Erro ao atualizar orçamento:', error)
-      
+
       const errorMessage = error?.message || error?.error || 'Erro ao atualizar orçamento'
       toast.error(errorMessage)
-      
-      setBudget(parseFromReais(currentBudget))
     } finally {
       setIsUpdating(false)
     }
@@ -126,80 +248,47 @@ export default function BudgetEditor({
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
-      handleSave()
+      if (canApply) handleSave()
     } else if (e.key === 'Escape') {
-      handleCancel()
+      resetEdit()
     }
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let value = e.target.value
-    
+
     value = value.replace(/[^\d,.-]/g, '')
-    
+
     const hasComma = value.includes(',')
     const hasDot = value.includes('.')
-    
+
     if (hasComma && hasDot) {
       value = value.replace(/[.,]/g, (match, offset) => {
         return offset === value.lastIndexOf(match) ? match : ''
       })
     }
-    
+
+    setPicked(null)
     setBudget(value)
   }
 
-  if (isEditing) {
-    return (
-      <div className="flex items-center space-x-2 min-w-[160px] bg-white dark:bg-gray-800 border border-blue-300 dark:border-brand-500/60 rounded-lg shadow-sm">
-        <div className="relative flex-1">
-          <input
-            ref={inputRef}
-            type="text"
-            value={budget}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            className="w-full px-3 py-2 text-sm border-0 rounded-lg bg-transparent text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:ring-0"
-            placeholder="0.00"
-            disabled={isUpdating}
-          />
-        </div>
-        
-        <div className="flex items-center space-x-1 pr-2">
-          <span className="text-xs text-gray-500 font-medium">
-            {budgetType === 'daily' ? 'Diário' : 'Total'}
-          </span>
-          
-          <div className="flex items-center space-x-1">
-            <button
-              onClick={handleSave}
-              disabled={isUpdating}
-              className="p-1 text-green-600 hover:text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:text-green-300 dark:hover:bg-green-500/10 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Salvar"
-            >
-              {isUpdating ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Check className="w-4 h-4" />
-              )}
-            </button>
-            
-            <button
-              onClick={handleCancel}
-              disabled={isUpdating}
-              className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 dark:hover:text-gray-200 dark:hover:bg-white/5 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Cancelar"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-    )
+  const pickStep = (p: number) => {
+    setMode('abs')
+    setPicked(p)
+    setBudget(round2(currentBudget * (1 + p / 100)).toFixed(2))
+    inputRef.current?.focus()
+  }
+
+  const switchMode = (m: 'abs' | 'pct') => {
+    if (m === mode) return
+    setMode(m)
+    setPicked(null)
+    setBudget(m === 'abs' ? currentBudget.toFixed(2) : '')
+    inputRef.current?.focus()
   }
 
   const canEdit = !disabled && (
-    (level === 'campaign' && isCBO) || 
+    (level === 'campaign' && isCBO) ||
     (level === 'adset' && !isCBO)
   )
 
@@ -218,47 +307,185 @@ export default function BudgetEditor({
         ? 'Esta campanha não usa CBO — o orçamento é definido em cada Conjunto de Anúncios'
         : 'Esta campanha usa CBO — o orçamento é definido no nível da Campanha'
     }
-    return `Clique para editar orçamento ${budgetType === 'daily' ? 'diário' : 'total'}`
+    return `Clique para editar orçamento ${budgetLabel}`
   }
 
+  const hintClass = {
+    neutral: 'text-gray-500 dark:text-gray-400',
+    up: 'text-green-600 dark:text-green-400',
+    down: 'text-amber-600 dark:text-amber-400',
+    err: 'text-red-600 dark:text-red-400'
+  }[hint.tone]
+
   return (
-    <div 
-      className={`flex items-center space-x-2 min-w-[140px] rounded px-3 py-0 transition-all duration-200 ${
-        canEdit 
-          ? 'cursor-pointer group border border-transparent hover:bg-blue-50 hover:border-blue-200 hover:shadow-sm dark:hover:bg-white/5 dark:hover:border-gray-600 dark:hover:shadow-none' 
-          : 'cursor-not-allowed opacity-60'
-      }`}
-      onClick={handleStartEdit}
-      title={[getTooltipMessage(), approxLabel ? `Exibido como ${approxLabel}` : ''].filter(Boolean).join(' · ')}
-    >
-      <div className="flex items-center space-x-2 flex-1">
-        {isNotApplicable ? (
-          <span className="text-sm font-medium text-gray-400 dark:text-gray-500">N/A</span>
-        ) : (
-          <>
-            <span className="text-sm font-medium text-gray-900 dark:text-white">
-              {formatCurrency(currentBudget)}
-            </span>
-            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-              {budgetType === 'daily' ? 'Diário' : 'Total'}
-            </span>
-          </>
-        )}
+    <>
+      <div
+        ref={triggerRef}
+        className={`flex items-center space-x-2 min-w-[140px] rounded px-3 py-0 transition-all duration-200 ${
+          canEdit
+            ? `cursor-pointer group border hover:bg-blue-50 hover:border-blue-200 hover:shadow-sm dark:hover:bg-white/5 dark:hover:border-gray-600 dark:hover:shadow-none ${
+                isEditing ? 'bg-blue-50 border-blue-200 dark:bg-white/5 dark:border-gray-600' : 'border-transparent'
+              }`
+            : 'cursor-not-allowed opacity-60 border border-transparent'
+        }`}
+        onClick={handleStartEdit}
+        title={isEditing ? undefined : [getTooltipMessage(), approxLabel ? `Exibido como ${approxLabel}` : ''].filter(Boolean).join(' · ')}
+      >
+        <div className="flex items-center space-x-2 flex-1">
+          {isNotApplicable ? (
+            <span className="text-sm font-medium text-gray-400 dark:text-gray-500">N/A</span>
+          ) : (
+            <>
+              <span className="text-sm font-medium text-gray-900 dark:text-white">
+                {formatCurrency(currentBudget)}
+              </span>
+              <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                {budgetType === 'daily' ? 'Diário' : 'Total'}
+              </span>
+            </>
+          )}
+          {canEdit && (
+            <div className={`w-1 h-1 bg-gray-300 rounded-full transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}></div>
+          )}
+        </div>
+
         {canEdit && (
-          <div className="w-1 h-1 bg-gray-300 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+          <div className={`transition-opacity ${isEditing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+            <div className={`w-4 h-4 hover:text-blue-600 dark:hover:text-brand-500 ${isEditing ? 'text-blue-600 dark:text-brand-500' : 'text-gray-400'}`}>
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
+              </svg>
+            </div>
+          </div>
         )}
       </div>
-      
-      {canEdit && (
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-          <div className="w-4 h-4 text-gray-400 hover:text-blue-600 dark:text-gray-400 dark:hover:text-brand-500">
-            <svg viewBox="0 0 16 16" fill="currentColor">
-              <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>
-            </svg>
-          </div>
-        </div>
-      )}
-      
-    </div>
+
+      {isEditing && pos &&
+        createPortal(
+          <div
+            ref={popRef}
+            role="dialog"
+            aria-label={`Orçamento ${budgetLabel}`}
+            style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width }}
+            className="z-[60] rounded-ds-lg border border-gray-200 bg-white p-4 shadow-2xl dark:border-gray-600 dark:bg-gray-800"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold text-gray-900 dark:text-white">Orçamento {budgetLabel}</h3>
+              <button
+                type="button"
+                onClick={resetEdit}
+                disabled={isUpdating}
+                aria-label="Fechar"
+                className="flex h-7 w-7 items-center justify-center rounded-ds-md border border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-900 dark:border-gray-700 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-baseline justify-between text-sm text-gray-500 dark:text-gray-400">
+              <span>Atual na Meta</span>
+              <strong className="text-[15px] text-gray-900 dark:text-white">{formatCurrency(currentBudget)}</strong>
+            </div>
+            {approxLabel && (
+              <p className="mt-1 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
+                {approxLabel} · na Meta o valor é em {currency}
+              </p>
+            )}
+            {lastChangeLabel && (
+              <p className="mt-2.5 border-t border-gray-200 pt-2.5 text-[11px] text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                {lastChangeLabel}
+              </p>
+            )}
+
+            <div className="mt-3 grid grid-cols-6 gap-1.5">
+              {QUICK_STEPS.map((p) => {
+                const selected = picked === p && canApply
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => pickStep(p)}
+                    disabled={isUpdating}
+                    className={`rounded-ds-md border py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                      p < 0 ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'
+                    } ${
+                      selected
+                        ? 'border-brand-600 bg-brand-500/10 dark:border-brand-500'
+                        : 'border-gray-200 bg-gray-50 hover:border-gray-300 hover:bg-gray-100 dark:border-gray-700 dark:bg-white/5 dark:hover:border-gray-600 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    {p > 0 ? '+' : '−'}{Math.abs(p)}%
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="mb-1.5 mt-4 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+              <span>Novo orçamento</span>
+              <div className="inline-flex overflow-hidden rounded-ds-md border border-gray-200 dark:border-gray-700">
+                {(['abs', 'pct'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => switchMode(m)}
+                    className={`px-3 py-1 text-xs ${
+                      mode === m
+                        ? 'bg-brand-500 font-semibold text-black'
+                        : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {m === 'abs' ? symbol : '%'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className={`flex items-center gap-2 rounded-ds-md border bg-white px-3 dark:bg-gray-900 ${
+                hint.tone === 'err'
+                  ? 'border-red-500 ring-1 ring-red-500'
+                  : 'border-gray-300 focus-within:border-brand-600 focus-within:ring-1 focus-within:ring-brand-600 dark:border-gray-600 dark:focus-within:border-brand-500 dark:focus-within:ring-brand-500'
+              }`}
+            >
+              {mode === 'abs' && <span className="text-sm text-gray-500 dark:text-gray-400">{symbol}</span>}
+              <input
+                ref={inputRef}
+                type="text"
+                inputMode="decimal"
+                value={budget}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                placeholder={mode === 'abs' ? '0.00' : 'ex.: 15 ou -15'}
+                disabled={isUpdating}
+                autoComplete="off"
+                className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-white"
+              />
+              {mode === 'pct' && <span className="text-sm text-gray-500 dark:text-gray-400">%</span>}
+            </div>
+            <div className={`mt-1.5 min-h-[18px] text-xs ${hintClass}`}>{hint.text}</div>
+
+            <div className="mt-3.5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={resetEdit}
+                disabled={isUpdating}
+                className="rounded-ds-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-white/5"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={!canApply || isUpdating}
+                className="inline-flex items-center gap-1.5 rounded-ds-md bg-brand-500 px-4 py-2 text-sm font-semibold text-black hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {isUpdating && <Loader2 className="h-4 w-4 animate-spin" />}
+                Aplicar
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   )
 }
