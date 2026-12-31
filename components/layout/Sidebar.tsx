@@ -9,22 +9,19 @@ import {
   Facebook,
   Link2,
   Bell,
-  LogOut,
   ChevronsLeft,
   ChevronsRight,
   X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import ThemeToggle from './ThemeToggle'
+import AccountMenu from './AccountMenu'
 import { createClient } from '@/lib/supabase/client'
-import { getInitials } from '@/lib/utils'
 import { readLocalCache, writeLocalCache, LOCAL_CACHE_KEYS } from '@/lib/local-storage-cache'
 import { useSidebar } from '@/contexts/SidebarContext'
 import { useSalesNotifyAccess } from '@/components/notifications/useSalesNotifyAccess'
 
-// Sidebar — elemento mais forte da identidade visual do vmetrics: fundo na cor de marca
-// (#CEFF00) com texto/ícones em preto para contraste máximo (ver app/globals.css e
-// tailwind.config.js para os tokens de design). Suporta collapse (ícone-only, com tooltip)
+// Sidebar — fundo escuro nos dois temas, para o símbolo e o item ativo aparecerem no verde da
+// marca (#CEFF00; sobre fundo verde o símbolo verde sumiria). Suporta collapse (ícone-only, com tooltip)
 // persistido em localStorage, sem alterar nenhuma rota existente.
 //
 // Mobile (< md): a versão fixa/colapsável abaixo não cabe numa tela de celular — vira um
@@ -162,8 +159,8 @@ export default function Sidebar() {
               collapsedStyle ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
             } ${
               isActive
-                ? 'bg-black/10 text-black font-semibold'
-                : 'text-black/70 hover:bg-black/10 hover:text-black'
+                ? 'bg-white/10 text-brand-500 font-semibold'
+                : 'text-gray-400 hover:bg-white/5 hover:text-white'
             }`}
           >
             <item.icon className={`w-5 h-5 flex-shrink-0 ${collapsedStyle ? '' : 'mr-2.5'}`} />
@@ -171,7 +168,7 @@ export default function Sidebar() {
 
             {/* Tooltip no modo collapsed (só existe na versão desktop) */}
             {collapsedStyle && (
-              <span className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-ds-sm bg-black px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-50">
+              <span className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-ds-sm bg-gray-700 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-50">
                 {item.name}
               </span>
             )}
@@ -181,51 +178,13 @@ export default function Sidebar() {
     </nav>
   )
 
-  const renderAccountLink = (collapsedStyle: boolean, onNavigate?: () => void) =>
-    account && (
-      <Link
-        href="/perfil"
-        onClick={onNavigate}
-        title={collapsedStyle ? 'Minha Conta' : undefined}
-        className={`group relative flex items-center rounded-ds-md text-sm font-medium text-black/70 hover:bg-black/10 hover:text-black transition-colors duration-150 ${
-          collapsedStyle ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
-        }`}
-      >
-        <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-black/10 text-[11px] font-semibold text-black">
-          {getInitials(account.name)}
-        </span>
-        {!collapsedStyle && (
-          <span className="ml-2.5 min-w-0 flex-1 truncate">
-            <span className="block truncate text-sm leading-tight">{account.name}</span>
-            <span className="block truncate text-[11px] font-normal text-black/50 leading-tight">Minha conta</span>
-          </span>
-        )}
-
-        {collapsedStyle && (
-          <span className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-ds-sm bg-black px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-50">
-            Minha Conta
-          </span>
-        )}
-      </Link>
-    )
-
-  const renderLogoutButton = (collapsedStyle: boolean) => (
-    <button
-      onClick={handleLogout}
-      title={collapsedStyle ? 'Sair' : undefined}
-      className={`group relative flex items-center w-full text-left rounded-ds-md text-sm font-medium text-black/70 hover:bg-black/10 hover:text-black transition-colors duration-150 ${
-        collapsedStyle ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
-      }`}
-    >
-      <LogOut className={`w-5 h-5 flex-shrink-0 ${collapsedStyle ? '' : 'mr-2.5'}`} />
-      {!collapsedStyle && 'Sair'}
-
-      {collapsedStyle && (
-        <span className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-ds-sm bg-black px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-50">
-          Sair
-        </span>
-      )}
-    </button>
+  const renderAccountMenu = (collapsedStyle: boolean, onNavigate?: () => void) => (
+    <AccountMenu
+      name={account?.name ?? 'Minha conta'}
+      compact={collapsedStyle}
+      onNavigate={onNavigate}
+      onLogout={handleLogout}
+    />
   )
 
   return (
@@ -252,18 +211,18 @@ export default function Sidebar() {
         initial={false}
         animate={{ x: mobileOpen ? 0 : '-100%' }}
         transition={{ duration: 0.2, ease: 'easeInOut' }}
-        className="md:hidden fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-brand-500 shadow-xl"
+        className="md:hidden fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/10 bg-[#111111] shadow-xl"
         aria-hidden={!mobileOpen}
       >
-        <div className="flex h-14 items-center justify-between border-b border-black/10 px-4">
+        <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <img src="/icon-logo.svg" alt="" className="h-7 w-7 flex-shrink-0" />
-            <span className="truncate text-xl font-medium tracking-wide text-black">vmetrics</span>
+            <img src="/icon-logo-green.svg" alt="" className="h-7 w-7 flex-shrink-0" />
+            <span className="truncate text-xl font-medium tracking-wide text-white">vmetrics</span>
           </div>
           <button
             onClick={closeMobile}
             aria-label="Fechar menu"
-            className="flex h-8 w-8 items-center justify-center rounded-ds-md text-black/70 hover:bg-black/10 hover:text-black transition-colors duration-150"
+            className="flex h-8 w-8 items-center justify-center rounded-ds-md text-gray-400 hover:bg-white/5 hover:text-white transition-colors duration-150"
           >
             <X className="w-5 h-5" />
           </button>
@@ -271,10 +230,8 @@ export default function Sidebar() {
 
         {renderNavLinks(false, closeMobile)}
 
-        <div className="border-t border-black/10 p-2.5 space-y-1">
-          <ThemeToggle />
-          {renderAccountLink(false, closeMobile)}
-          {renderLogoutButton(false)}
+        <div className="border-t border-white/10 p-2.5 space-y-1">
+          {renderAccountMenu(false, closeMobile)}
         </div>
       </motion.div>
 
@@ -284,17 +241,17 @@ export default function Sidebar() {
         initial={false}
         animate={{ width: collapsed ? 64 : 176 }}
         transition={{ duration: hydrated ? 0.2 : 0, ease: 'easeInOut' }}
-        className="relative hidden md:flex h-full flex-col bg-brand-500 flex-shrink-0 overflow-hidden"
+        className="relative hidden md:flex h-full flex-col border-r border-white/10 bg-[#111111] flex-shrink-0 overflow-hidden"
       >
         {/* Logo/Brand — símbolo (icon-logo.svg) + nome em texto quando expandida; só o símbolo quando
             recolhida. */}
-        <div className={`flex h-14 items-center border-b border-black/10 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
+        <div className={`flex h-14 items-center border-b border-white/10 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
           {collapsed ? (
-            <img src="/icon-logo.svg" alt="vmetrics" className="w-8 h-8 flex-shrink-0" />
+            <img src="/icon-logo-green.svg" alt="vmetrics" className="w-8 h-8 flex-shrink-0" />
           ) : (
             <div className="flex min-w-0 items-center gap-2">
-            <img src="/icon-logo.svg" alt="" className="h-7 w-7 flex-shrink-0" />
-            <span className="truncate text-xl font-medium tracking-wide text-black">vmetrics</span>
+            <img src="/icon-logo-green.svg" alt="" className="h-7 w-7 flex-shrink-0" />
+            <span className="truncate text-xl font-medium tracking-wide text-white">vmetrics</span>
           </div>
           )}
         </div>
@@ -302,14 +259,11 @@ export default function Sidebar() {
         {renderNavLinks(collapsed)}
 
         {/* Área inferior: perfil + collapse + logout */}
-        <div className="border-t border-black/10 p-2.5 space-y-1">
-          <ThemeToggle compact={collapsed} />
-          {renderAccountLink(collapsed)}
-
+        <div className="border-t border-white/10 p-2.5 space-y-1">
           <button
             onClick={toggleCollapsed}
             title={collapsed ? 'Expandir menu' : 'Recolher menu'}
-            className={`group relative flex items-center w-full text-left rounded-ds-md text-sm font-medium text-black/70 hover:bg-black/10 hover:text-black transition-colors duration-150 ${
+            className={`group relative flex items-center w-full text-left rounded-ds-md text-sm font-medium text-gray-400 hover:bg-white/5 hover:text-white transition-colors duration-150 ${
               collapsed ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
             }`}
           >
@@ -323,7 +277,7 @@ export default function Sidebar() {
             )}
           </button>
 
-          {renderLogoutButton(collapsed)}
+          {renderAccountMenu(collapsed)}
         </div>
       </motion.div>
     </>
