@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -55,10 +55,7 @@ export default function Sidebar() {
   const [hydrated, setHydrated] = useState(false)
   const { mobileOpen, closeMobile } = useSidebar()
   const salesNotifyAllowed = useSalesNotifyAccess()
-  // Notificações entra antes de Integrações, que fica sozinha no grupo "Conexões".
-  const navigation = salesNotifyAllowed
-    ? [...baseNavigation.slice(0, -1), notificationsItem, ...baseNavigation.slice(-1)]
-    : baseNavigation
+  const navigation = salesNotifyAllowed ? [...baseNavigation, notificationsItem] : baseNavigation
 
   // Lê a preferência salva só no client (evita mismatch de hidratação do Next).
   useEffect(() => {
@@ -153,14 +150,8 @@ export default function Sidebar() {
       {navigation.map((item) => {
         const isActive = pathname === item.href
         return (
-          <Fragment key={item.name}>
-            {item.href === '/meta-accounts' &&
-              (collapsedStyle ? (
-                <div className="mx-2.5 !my-2 h-px bg-white/10" />
-              ) : (
-                <p className="px-3 pb-1.5 pt-4 text-[10px] uppercase tracking-[0.12em] text-gray-500">Conexões</p>
-              ))}
           <Link
+            key={item.name}
             href={item.href}
             onClick={onNavigate}
             title={collapsedStyle ? item.name : undefined}
@@ -182,7 +173,6 @@ export default function Sidebar() {
               </span>
             )}
           </Link>
-          </Fragment>
         )
       })}
     </nav>
