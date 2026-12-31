@@ -134,7 +134,7 @@ export default function NameEditor({
 
   return (
     <div
-      className={`group/name relative flex items-center w-full rounded px-1 py-0.5 -mx-1 transition-all duration-200 ${
+      className={`group relative flex items-center w-full rounded px-1 py-0.5 -mx-1 transition-all duration-200 ${
         disabled
           ? 'cursor-not-allowed opacity-60'
           : 'cursor-pointer hover:bg-blue-50 dark:hover:bg-gray-700'
@@ -151,7 +151,7 @@ export default function NameEditor({
         {currentName}
       </div>
       {!disabled && (
-        <div className="absolute right-0 top-0 bottom-0 flex items-center pl-3 pr-1 rounded-r opacity-0 group-hover/name:opacity-100 transition-opacity bg-blue-50 dark:bg-gray-700">
+        <div className="absolute right-0 top-0 bottom-0 flex items-center pl-3 pr-1 rounded-r opacity-0 group-hover:opacity-100 transition-opacity bg-blue-50 dark:bg-gray-700">
           <div className="w-3.5 h-3.5 text-gray-400 hover:text-blue-600 shrink-0">
             <svg viewBox="0 0 16 16" fill="currentColor">
               <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708L5.707 13.5a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-3.207a.5.5 0 0 1 .146-.353L12.146.146zM1.5 10.5V13h2.5L12.5 4.5 10 2 1.5 10.5z"/>

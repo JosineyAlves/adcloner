@@ -171,12 +171,12 @@ export default function BudgetEditor({
     if (disabled) return
 
     if (level === 'campaign' && !isCBO) {
-      toast.error('Esta campanha não usa CBO. Edite o orçamento no nível do Conjunto de Anúncios.')
+      toast.error('O orçamento desta campanha é definido em cada Conjunto de Anúncios. Edite lá.')
       return
     }
 
     if (level === 'adset' && isCBO) {
-      toast.error('Esta campanha usa CBO. Edite o orçamento no nível da Campanha.')
+      toast.error('O orçamento deste conjunto é definido na Campanha. Edite no nível da Campanha.')
       return
     }
 
@@ -305,8 +305,8 @@ export default function BudgetEditor({
     if (disabled) return 'Orçamento não pode ser editado'
     if (isNotApplicable) {
       return level === 'campaign'
-        ? 'Esta campanha não usa CBO — o orçamento é definido em cada Conjunto de Anúncios'
-        : 'Esta campanha usa CBO — o orçamento é definido no nível da Campanha'
+        ? 'O orçamento desta campanha é definido em cada Conjunto de Anúncios'
+        : 'O orçamento é definido no nível da Campanha'
     }
     return `Clique para editar orçamento ${budgetLabel}`
   }
@@ -324,7 +324,7 @@ export default function BudgetEditor({
         ref={triggerRef}
         className={`inline-flex max-w-full items-center gap-1.5 rounded-ds-md py-0.5 pl-2 pr-1.5 transition-colors duration-150 ${
           canEdit
-            ? `cursor-pointer group/budget ${
+            ? `cursor-pointer group ${
                 isEditing ? 'bg-gray-100 dark:bg-white/5' : 'hover:bg-gray-100 dark:hover:bg-white/5'
               }`
             : 'cursor-not-allowed opacity-60'
@@ -336,11 +336,6 @@ export default function BudgetEditor({
           <span className="text-sm font-medium text-gray-400 dark:text-gray-500">N/A</span>
         ) : (
           <>
-            {canEdit && (
-              <span className="flex-shrink-0 rounded bg-gray-200 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-white/10 dark:text-gray-300">
-                {level === 'campaign' ? 'CBO' : 'ABO'}
-              </span>
-            )}
             <span className="whitespace-nowrap border-b border-dashed border-gray-400 text-sm font-medium text-gray-900 dark:border-gray-500 dark:text-white">
               {formatCurrency(currentBudget)}
               <span className="font-normal text-gray-500 dark:text-gray-400">{budgetType === 'daily' ? '/dia' : ' total'}</span>
@@ -348,13 +343,13 @@ export default function BudgetEditor({
           </>
         )}
         {/* Lápis à direita (padrão de todas as tabelas), em espaço reservado: a coluna não "pula" e o
-            ícone nunca é cortado. Só aparece com o mouse neste campo (grupo nomeado, não na linha). */}
+            ícone nunca é cortado. Aparece ao passar o mouse na linha (mesmo comportamento do Gerenciador da Meta). */}
         <span
           className={`flex h-4 w-4 flex-shrink-0 items-center justify-center transition-opacity ${
             canEdit
               ? isEditing
                 ? 'text-brand-700 opacity-100 dark:text-brand-500'
-                : 'text-gray-400 opacity-0 group-hover/budget:opacity-100 dark:text-gray-400'
+                : 'text-gray-400 opacity-0 group-hover:opacity-100 dark:text-gray-400'
               : 'opacity-0'
           }`}
           aria-hidden="true"
