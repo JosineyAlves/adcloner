@@ -66,7 +66,7 @@ export default function AccountMenu({ name, compact = false, onNavigate, onLogou
         aria-expanded={open}
         title={compact ? name : undefined}
         className={`flex w-full items-center rounded-ds-md text-sm font-medium text-white hover:bg-white/5 transition-colors duration-150 ${
-          compact ? 'justify-center py-2' : 'gap-2 border border-white/10 px-2 py-2'
+          compact ? 'justify-center py-2' : 'gap-2 bg-white/[0.06] px-2 py-2.5'
         } ${open ? 'bg-white/5' : ''}`}
       >
         <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-brand-500 text-[11px] font-semibold text-black">
@@ -74,7 +74,10 @@ export default function AccountMenu({ name, compact = false, onNavigate, onLogou
         </span>
         {!compact && (
           <>
-            <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+            <span className="min-w-0 flex-1 text-left">
+              <span className="block truncate">{name}</span>
+              <span className="block text-[11px] font-normal text-gray-400">Minha conta</span>
+            </span>
             <ChevronDown className={`h-4 w-4 flex-shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
           </>
         )}

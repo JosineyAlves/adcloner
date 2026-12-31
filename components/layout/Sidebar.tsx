@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Fragment, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -55,7 +55,10 @@ export default function Sidebar() {
   const [hydrated, setHydrated] = useState(false)
   const { mobileOpen, closeMobile } = useSidebar()
   const salesNotifyAllowed = useSalesNotifyAccess()
-  const navigation = salesNotifyAllowed ? [...baseNavigation, notificationsItem] : baseNavigation
+  // Notificações entra antes de Integrações, que fica sozinha no grupo "Conexões".
+  const navigation = salesNotifyAllowed
+    ? [...baseNavigation.slice(0, -1), notificationsItem, ...baseNavigation.slice(-1)]
+    : baseNavigation
 
   // Lê a preferência salva só no client (evita mismatch de hidratação do Next).
   useEffect(() => {
@@ -150,8 +153,14 @@ export default function Sidebar() {
       {navigation.map((item) => {
         const isActive = pathname === item.href
         return (
+          <Fragment key={item.name}>
+            {item.href === '/meta-accounts' &&
+              (collapsedStyle ? (
+                <div className="mx-2.5 !my-2 h-px bg-white/10" />
+              ) : (
+                <p className="px-3 pb-1.5 pt-4 text-[10px] uppercase tracking-[0.12em] text-gray-500">Conexões</p>
+              ))}
           <Link
-            key={item.name}
             href={item.href}
             onClick={onNavigate}
             title={collapsedStyle ? item.name : undefined}
@@ -173,6 +182,7 @@ export default function Sidebar() {
               </span>
             )}
           </Link>
+          </Fragment>
         )
       })}
     </nav>
@@ -211,12 +221,12 @@ export default function Sidebar() {
         initial={false}
         animate={{ x: mobileOpen ? 0 : '-100%' }}
         transition={{ duration: 0.2, ease: 'easeInOut' }}
-        className="md:hidden fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/10 bg-[#111111] shadow-xl"
+        className="md:hidden fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r-2 border-brand-500 bg-[#111111] shadow-xl"
         aria-hidden={!mobileOpen}
       >
-        <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+        <div className="flex h-16 items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-2">
-            <img src="/icon-logo-green.svg" alt="" className="h-7 w-7 flex-shrink-0" />
+            <img src="/icon-logo-green.svg" alt="" className="h-8 w-8 flex-shrink-0" />
             <span className="truncate text-xl font-medium tracking-wide text-white">vmetrics</span>
           </div>
           <button
@@ -230,7 +240,7 @@ export default function Sidebar() {
 
         {renderNavLinks(false, closeMobile)}
 
-        <div className="border-t border-white/10 p-2.5 space-y-1">
+        <div className="p-2.5 space-y-1">
           {renderAccountMenu(false, closeMobile)}
         </div>
       </motion.div>
@@ -239,43 +249,48 @@ export default function Sidebar() {
           de md (o drawer acima assume nesse breakpoint). */}
       <motion.div
         initial={false}
-        animate={{ width: collapsed ? 64 : 176 }}
+        animate={{ width: collapsed ? 64 : 200 }}
         transition={{ duration: hydrated ? 0.2 : 0, ease: 'easeInOut' }}
-        className="relative hidden md:flex h-full flex-col border-r border-white/10 bg-[#111111] flex-shrink-0 overflow-hidden"
+        className="relative hidden md:flex h-full flex-col border-r-2 border-brand-500 bg-[#111111] flex-shrink-0 overflow-hidden"
       >
         {/* Logo/Brand — símbolo (icon-logo.svg) + nome em texto quando expandida; só o símbolo quando
             recolhida. */}
-        <div className={`flex h-14 items-center border-b border-white/10 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
+        <div className={`flex h-16 items-center ${collapsed ? 'justify-center px-0' : 'pl-4 pr-2'}`}>
           {collapsed ? (
-            <img src="/icon-logo-green.svg" alt="vmetrics" className="w-8 h-8 flex-shrink-0" />
+            <img src="/icon-logo-green.svg" alt="vmetrics" className="w-9 h-9 flex-shrink-0" />
           ) : (
-            <div className="flex min-w-0 items-center gap-2">
-            <img src="/icon-logo-green.svg" alt="" className="h-7 w-7 flex-shrink-0" />
-            <span className="truncate text-xl font-medium tracking-wide text-white">vmetrics</span>
-          </div>
+            <>
+              <div className="flex min-w-0 items-center gap-2">
+                <img src="/icon-logo-green.svg" alt="" className="h-8 w-8 flex-shrink-0" />
+                <span className="truncate text-xl font-medium tracking-wide text-white">vmetrics</span>
+              </div>
+              <button
+                onClick={toggleCollapsed}
+                title="Recolher menu"
+                aria-label="Recolher menu"
+                className="ml-auto flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-ds-md text-gray-400 hover:bg-white/5 hover:text-white transition-colors duration-150"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+            </>
           )}
         </div>
 
         {renderNavLinks(collapsed)}
 
         {/* Área inferior: perfil + collapse + logout */}
-        <div className="border-t border-white/10 p-2.5 space-y-1">
-          <button
-            onClick={toggleCollapsed}
-            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
-            className={`group relative flex items-center w-full text-left rounded-ds-md text-sm font-medium text-gray-400 hover:bg-white/5 hover:text-white transition-colors duration-150 ${
-              collapsed ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
-            }`}
-          >
-            {collapsed ? (
+        <div className="p-2.5 space-y-1">
+          {/* Recolhida não sobra espaço ao lado do símbolo: o botão de expandir fica aqui. */}
+          {collapsed && (
+            <button
+              onClick={toggleCollapsed}
+              title="Expandir menu"
+              aria-label="Expandir menu"
+              className="flex w-full items-center justify-center rounded-ds-md py-2.5 text-gray-400 hover:bg-white/5 hover:text-white transition-colors duration-150"
+            >
               <ChevronsRight className="w-5 h-5 flex-shrink-0" />
-            ) : (
-              <>
-                <ChevronsLeft className="w-5 h-5 mr-2.5 flex-shrink-0" />
-                <span className="truncate">Recolher</span>
-              </>
-            )}
-          </button>
+            </button>
+          )}
 
           {renderAccountMenu(collapsed)}
         </div>
