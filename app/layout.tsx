@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   // PWA (instalar na tela inicial do celular e receber notificações de venda — ver
   // app/notificacoes/page.tsx). No iPhone o push só funciona com o app adicionado pelo Safari.
   manifest: '/manifest.webmanifest',
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  icons: { apple: '/icons/apple-touch-icon.png?v=3' },
   appleWebApp: { capable: true, title: 'vmetrics', statusBarStyle: 'default' },
 }
 

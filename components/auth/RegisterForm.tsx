@@ -99,7 +99,8 @@ export default function RegisterForm() {
               transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
               className="flex items-center justify-center mx-auto mb-4"
             >
-              <img src="/logo.svg" alt="vmetrics" className="h-10 w-auto" />
+              <img src="/logo.svg" alt="vmetrics" className="h-10 w-auto dark:hidden" />
+              <img src="/logo-dark.svg" alt="vmetrics" className="hidden h-10 w-auto dark:block" />
             </motion.div>
 
             <p className="text-gray-600 dark:text-gray-400">
