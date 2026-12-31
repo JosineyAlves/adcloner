@@ -17,7 +17,7 @@ import {
 import { MetaAdSet } from '@/lib/types'
 import { MetricConfig } from '@/lib/metrics-config'
 import StatusToggle from './StatusToggle'
-import BudgetEditor, { lastBudgetChangeLabel, BUDGET_COL_MIN_WIDTH } from './BudgetEditor'
+import BudgetEditor, { lastBudgetChangeLabel } from './BudgetEditor'
 import BidEditor from './BidEditor'
 import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
@@ -189,7 +189,13 @@ export default function AdSetsTable({
   // Orçamento e de cada métrica visível — ver hooks/useResizableColumns.ts.
   const { getWidth, startResize, autoFit, resizingId } = useResizableColumns('adsets')
   const nameColWidth = getWidth('name', 240)
-  const budgetColWidth = Math.max(getWidth('budget', 210), BUDGET_COL_MIN_WIDTH)
+  // Largura 0 = automática: a coluna Orçamento se ajusta ao conteúdo (R$ 100.000/dia alarga sozinha) e nunca
+  // fica mais estreita que ele; se o usuário arrastar a alça, a largura dele vira o mínimo (só alarga).
+  const budgetColWidth = getWidth('budget', 0)
+  const budgetColStyle = budgetColWidth === 0 ? { width: 1 } : { width: budgetColWidth, minWidth: budgetColWidth }
+  // Sem largura fixa, o arraste parte da largura real da célula de cabeçalho.
+  const startBudgetResize = (e: React.MouseEvent) =>
+    startResize('budget', budgetColWidth || (e.currentTarget as HTMLElement).parentElement?.getBoundingClientRect().width || 200)(e)
   // Largura 0 = automática (coluna "Última atualização" se ajusta ao texto de 3 linhas); qualquer outro
   // valor é fixo (padrão da métrica ou o que o usuário arrastou).
   const colStyle = (id: string, w: number) =>
@@ -255,11 +261,11 @@ export default function AdSetsTable({
                     className="rounded border-gray-300 text-brand-500 focus:ring-brand-500"
                   />
                 </th>
-                <th className="md:sticky md:left-12 z-20 w-24 bg-gray-50 dark:bg-gray-700 px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom">
+                <th className="md:sticky md:left-12 z-20 w-[72px] bg-gray-50 dark:bg-gray-700 px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom">
                   Status
                 </th>
                 <th
-                  className="md:sticky md:left-[144px] z-20 bg-gray-50 dark:bg-gray-700 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.4)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.4)] px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom"
+                  className="md:sticky md:left-[120px] z-20 bg-gray-50 dark:bg-gray-700 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.4)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.4)] px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom"
                   style={{ width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}
                 >
                   Conjunto
@@ -271,11 +277,11 @@ export default function AdSetsTable({
                 </th>
                 <th
                   className="relative px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom"
-                  style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}
+                  style={budgetColStyle}
                 >
                   Orçamento
                   <ColumnResizeHandle
-                    onMouseDown={startResize('budget', budgetColWidth)}
+                    onMouseDown={startBudgetResize}
                     onDoubleClick={handleAutoFitBudget}
                     isResizing={resizingId === 'budget'}
                   />
@@ -345,13 +351,13 @@ export default function AdSetsTable({
                   className="rounded border-gray-300 text-brand-500 focus:ring-brand-500"
                 />
               </th>
-              <th className="md:sticky md:left-12 z-20 w-24 bg-gray-50 dark:bg-gray-700 px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom">
+              <th className="md:sticky md:left-12 z-20 w-[72px] bg-gray-50 dark:bg-gray-700 px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap align-bottom">
                 Status
               </th>
               <th
                 onClick={() => handleSort('name')}
                 title={sortConfig?.key === 'name' ? `Ordenado ${sortConfig.direction === 'asc' ? 'A→Z' : 'Z→A'} — clique para inverter` : 'Clique para ordenar'}
-                className={`md:sticky md:left-[144px] z-20 bg-gray-50 dark:bg-gray-700 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.4)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.4)] px-6 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap align-bottom cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 ${sortConfig?.key === 'name' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-gray-500 dark:text-gray-400'}`}
+                className={`md:sticky md:left-[120px] z-20 bg-gray-50 dark:bg-gray-700 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.4)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.4)] px-6 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap align-bottom cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 ${sortConfig?.key === 'name' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-gray-500 dark:text-gray-400'}`}
                 style={{ width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}
               >
                 Conjunto
@@ -365,11 +371,11 @@ export default function AdSetsTable({
                 onClick={() => handleSort('budget')}
                 title={sortConfig?.key === 'budget' ? `Ordenado ${sortConfig.direction === 'asc' ? 'menor→maior' : 'maior→menor'} — clique para inverter` : 'Clique para ordenar'}
                 className={`relative px-6 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap align-bottom cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200 ${sortConfig?.key === 'budget' ? 'text-brand-600 dark:text-brand-400 font-semibold' : 'text-gray-500 dark:text-gray-400'}`}
-                style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}
+                style={budgetColStyle}
               >
                 Orçamento
                 <ColumnResizeHandle
-                  onMouseDown={startResize('budget', budgetColWidth)}
+                  onMouseDown={startBudgetResize}
                   onDoubleClick={handleAutoFitBudget}
                   isResizing={resizingId === 'budget'}
                 />
@@ -409,7 +415,7 @@ export default function AdSetsTable({
                     className="rounded border-gray-300 text-brand-500 focus:ring-brand-500"
                   />
                 </td>
-                <td className="md:sticky md:left-12 z-10 w-24 bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 px-6 py-3">
+                <td className="md:sticky md:left-12 z-10 w-[72px] bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 px-3 py-3">
                   <StatusToggle
                     id={adSet.id}
                     status={adSet.status}
@@ -419,7 +425,7 @@ export default function AdSetsTable({
                     size="md"
                   />
                 </td>
-                <td className="md:sticky md:left-[144px] z-10 bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.25)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.3)] px-6 py-3" style={{ width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}>
+                <td className="md:sticky md:left-[120px] z-10 bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.25)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.3)] px-6 py-3" style={{ width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}>
                   <NameEditor
                     id={adSet.id}
                     currentName={adSet.name}
@@ -445,7 +451,7 @@ export default function AdSetsTable({
                     }}
                   />
                 </td>
-                <td className="py-3 pl-4 pr-2" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
+                <td className="py-3 pl-4 pr-2" style={budgetColStyle}>
                   {adSet.campaign_advantage_budget ? (
                     // Campanha-pai usa CBO (Advantage Campaign Budget) — o orçamento vive na
                     // Campaign, o Ad Set não tem orçamento próprio pra editar (mesmo padrão de
@@ -567,11 +573,11 @@ export default function AdSetsTable({
           <tfoot>
             <tr>
               <td className="sticky bottom-0 z-20 md:left-0 w-12 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-6 py-3"></td>
-              <td className="sticky bottom-0 z-20 md:left-12 w-24 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-6 py-3"></td>
-              <td className="sticky bottom-0 z-20 md:left-[144px] bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.25)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.3)] px-6 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 whitespace-nowrap" style={{ width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}>
+              <td className="sticky bottom-0 z-20 md:left-12 w-[72px] bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-3 py-3"></td>
+              <td className="sticky bottom-0 z-20 md:left-[120px] bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 md:shadow-[inset_-2px_0_0_0_rgba(100,116,139,0.25)] md:dark:shadow-[inset_-2px_0_0_0_rgba(148,163,184,0.3)] px-6 py-3 text-sm font-semibold text-gray-700 dark:text-gray-200 whitespace-nowrap" style={{ width: nameColWidth, minWidth: nameColWidth, maxWidth: nameColWidth }}>
                 {adSets.length} {adSets.length === 1 ? 'CONJUNTO' : 'CONJUNTOS'}
               </td>
-              <td className="sticky bottom-0 z-10 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-6 py-3 text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap" style={{ width: budgetColWidth, minWidth: budgetColWidth, maxWidth: budgetColWidth }}>
+              <td className="sticky bottom-0 z-10 bg-gray-200 dark:bg-black border-t-[3px] border-gray-400 dark:border-gray-400 px-6 py-3 text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap" style={budgetColStyle}>
                 {totalBudget > 0 ? formatCurrency(totalBudget) : '-'}
               </td>
               {showMetrics && visibleMetrics.map((metric, index) => {

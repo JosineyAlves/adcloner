@@ -28,8 +28,6 @@ interface BudgetEditorProps {
 const QUICK_STEPS = [-30, -20, -10, 10, 20, 30]
 const POPOVER_WIDTH = 340
 
-// Largura mínima da coluna Orçamento nas tabelas: etiqueta CBO/ABO + valor/dia + lápis sem cortar.
-export const BUDGET_COL_MIN_WIDTH = 200
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
