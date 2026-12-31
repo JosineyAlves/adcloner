@@ -109,3 +109,9 @@
     overflow: hidden;
   }
 }
+/* Duração do esmaecimento na troca de tema (ver components/layout/ThemeToggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 350ms;
+  animation-timing-function: ease-in-out;
+}

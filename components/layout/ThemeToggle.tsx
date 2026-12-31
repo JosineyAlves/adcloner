@@ -15,8 +15,17 @@ function subscribe(onChange: () => void) {
 const getTheme = (): Theme => (document.documentElement.classList.contains('dark') ? 'dark' : 'light')
 const getServerTheme = (): Theme => 'dark'
 
+// Troca com esmaecimento (View Transitions API). Sem suporte no navegador, ou com "reduzir
+// movimento" ligado no sistema, a troca é imediata. Só vale para o clique do usuário.
+function applyWithTransition(theme: Theme) {
+  const doc = document as Document & { startViewTransition?: (update: () => void) => unknown }
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!doc.startViewTransition || reduceMotion) return applyTheme(theme)
+  doc.startViewTransition(() => applyTheme(theme))
+}
+
 function setTheme(theme: Theme) {
-  applyTheme(theme)
+  applyWithTransition(theme)
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme)
   } catch {
