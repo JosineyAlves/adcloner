@@ -43,18 +43,3 @@ export function useThemeSwitch() {
     toggle: () => setTheme(next),
   }
 }
-
-export default function ThemeToggle({ className = '' }: { className?: string }) {
-  const { label, Icon, toggle } = useThemeSwitch()
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      title={label}
-      aria-label={label}
-      className={`flex h-10 w-10 items-center justify-center rounded-ds-md border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 ${className}`}
-    >
-      <Icon className="h-5 w-5" />
-    </button>
-  )
-}

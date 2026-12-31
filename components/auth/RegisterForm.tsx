@@ -6,7 +6,6 @@ import { motion } from 'framer-motion'
 import { Mail, Lock, Loader2, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase/client'
-import ThemeToggle from '@/components/layout/ThemeToggle'
 
 function translateAuthError(message: string): string {
   if (message.includes('User already registered')) {
@@ -86,7 +85,6 @@ export default function RegisterForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <ThemeToggle className="fixed right-4 top-4" />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -101,7 +99,7 @@ export default function RegisterForm() {
               transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
               className="flex items-center justify-center mx-auto mb-4"
             >
-              <img src="/logo.svg" alt="vmetrics" className="h-10 w-auto dark:hidden" />
+              <img src="/logo.svg?v=4" alt="vmetrics" className="h-10 w-auto dark:hidden" />
               <img src="/logo-dark.svg" alt="vmetrics" className="hidden h-10 w-auto dark:block" />
             </motion.div>
 
