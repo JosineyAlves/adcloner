@@ -131,7 +131,6 @@ export default function AdsTable({
     connect_rate: { numerator: 'landing_page_view', denominator: 'inline_link_clicks', multiplier: 100 },
     page_conversion_rate: { numerator: 'initiate_checkout', denominator: 'landing_page_view', multiplier: 100 },
     overall_conversion_rate: { numerator: 'conversions', denominator: 'landing_page_view', multiplier: 100 },
-    arpu: { numerator: 'conversion_values', denominator: 'landing_page_view' },
     revenue_per_click: { numerator: 'conversion_values', denominator: 'inline_link_clicks' },
     order_bump_rate: { numerator: 'order_bumps', denominator: 'order_bump_base', multiplier: 100 },
     upsell_rate: { numerator: 'upsells', denominator: 'upsell_base', multiplier: 100 },

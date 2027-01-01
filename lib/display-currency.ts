@@ -24,7 +24,6 @@ export const MONETARY_FIELDS = [
   'cost_per_unique_outbound_click',
   'cost_per_thruplay',
   'average_ticket',
-  'arpu',
   'revenue_per_click',
   'cost_per_add_to_cart',
   'cost_per_view_content',

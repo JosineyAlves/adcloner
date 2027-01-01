@@ -408,18 +408,9 @@ export const ALL_METRICS: MetricConfig[] = [
     category: 'funnel'
   },
   {
-    id: 'arpu',
-    label: 'ARPU',
-    description: 'Faturamento médio gerado por cada pessoa que viu a página. Compare com o Custo/Page View.',
-    type: 'currency',
-    visible: false,
-    order: 42.8,
-    category: 'funnel'
-  },
-  {
     id: 'revenue_per_click',
-    label: 'Receita/Clique',
-    description: 'Faturamento médio gerado por cada clique no link. Compare com o CPC.',
+    label: 'EPC',
+    description: 'Ganho médio por clique no link (Earnings per Click): faturamento dividido pelos cliques. Se for maior que o CPC, cada clique dá lucro.',
     type: 'currency',
     visible: false,
     order: 42.9,
