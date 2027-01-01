@@ -124,7 +124,7 @@ export default function BulkActionsMenu({
             onChange={(e) => setBidValue(e.target.value)}
             disabled={isApplyingBid}
             autoFocus
-            className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white disabled:opacity-50 mb-2"
+            className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white disabled:opacity-50 mb-2"
           />
           <div className="flex items-center justify-end gap-2">
             <button

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Search, GripVertical, Check } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { X, Search, GripVertical, Check, Info } from 'lucide-react'
 import { MetricConfig, ALL_METRICS } from '@/lib/metrics-config'
 
 interface ColumnsCustomizationModalProps {
@@ -10,6 +11,38 @@ interface ColumnsCustomizationModalProps {
   selectedMetrics: string[]
   onSave: (metrics: string[]) => void
   availableMetrics: MetricConfig[]
+}
+
+// Ícone "i" com a descrição da coluna ao passar o mouse. Renderizado num portal com posição fixa,
+// porque a lista rola (overflow) e cortaria um tooltip absoluto.
+function InfoTip({ text }: { text: string }) {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  return (
+    <>
+      <span
+        className="ml-2 inline-flex shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-help"
+        onMouseEnter={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          setPos({ x: r.left + r.width / 2, y: r.bottom + 6 })
+        }}
+        onMouseLeave={() => setPos(null)}
+        aria-label={text}
+      >
+        <Info className="w-4 h-4" />
+      </span>
+      {pos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed z-[100] max-w-xs -translate-x-1/2 rounded-lg bg-gray-900 px-3 py-2 text-xs leading-snug text-white shadow-lg pointer-events-none"
+            style={{ left: Math.min(Math.max(pos.x, 160), window.innerWidth - 160), top: pos.y }}
+          >
+            {text}
+          </div>,
+          document.body
+        )}
+    </>
+  )
 }
 
 export default function ColumnsCustomizationModal({
@@ -165,7 +198,7 @@ export default function ColumnsCustomizationModal({
                   placeholder="Buscar por coluna"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-10 pl-10 pr-4 border border-gray-300 dark:border-gray-600 rounded-ds-md focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full h-10 pl-10 pr-4 border border-gray-300 dark:border-gray-600 rounded-ds-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
             </div>
@@ -190,8 +223,8 @@ export default function ColumnsCustomizationModal({
                     <div className="flex-1">
                       <div className="flex items-center">
                         <span className="font-medium text-gray-900 dark:text-gray-100">{metric.label}</span>
+                        <InfoTip text={metric.description} />
                       </div>
-                      <p className="text-sm text-gray-500 mt-1">{metric.description}</p>
                     </div>
                   </div>
                 ))}
