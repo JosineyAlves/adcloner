@@ -315,7 +315,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_rate',
     label: 'Hook Rate',
-    description: 'Resumo do gancho: de todos que viram o anúncio, quantos ficaram pelo menos 3 segundos. É o Play Rate do Hook × a Retenção do Hook, então não diz se o problema é o visual ou a copy. Cálculo: Reproduções de 3 s ÷ Impressões.',
+    description: 'De cada 100 vezes que o anúncio apareceu, quantas o vídeo passou de 3 segundos. Mede o gancho; também chamado de thumbstop ratio. Cálculo: Reproduções de 3 s ÷ Impressões.',
     type: 'percentage',
     visible: false,
     order: 27,
