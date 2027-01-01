@@ -490,9 +490,10 @@ export async function GET(request: NextRequest) {
                   // agora o fallback busca só o action_type de compra (mesmas variantes
                   // omni/onsite/offsite de ACTION_TYPE_PRIORITY.purchase), igual ao que
                   // cost_per_conversion já faz.
-                  // Compras = actions omni_purchase (mesma métrica do Gerenciador). O campo `conversions` da API
-                      // só traz parte dos eventos (atribuição/pixel) e podia vir menor que "Compras"/"Resultados".
-                      conversions: extractActionTypeValue(insight.actions, 'purchase') || processConversionsMetric(insight.conversions),
+                  // Compras = actions omni_purchase (mesma coluna "Compras" do Gerenciador). O campo `conversions`
+                      // da API lista eventos de conversão/contato (ex.: contact_website + contact_total = 1 evento
+                      // contado 2x) e não é compra; por isso não é usado como contagem nem como fallback.
+                      conversions: extractActionTypeValue(insight.actions, 'purchase'),
                   conversion_values: processConversionValuesMetric(insight.conversion_values) || extractActionTypeValue(insight.action_values, 'purchase'),
                   results: processResultsMetric(insight.results),
                 conversion_rate_ranking: insight.conversion_rate_ranking ?? null,

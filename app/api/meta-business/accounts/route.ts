@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
       const accVideoP75ForVideoFunnel = processVideoMetric(insights.video_p75_watched_actions)
       const accInlineLinkClicksForVideoFunnel = parseInt(insights.inline_link_clicks || '0')
       const accVideoViews3sForVideoFunnel = extractAccountActionTypeValue(insights.actions, 'video_view')
-      const accConversionsForVideoFunnel = sumActionStats(insights.conversions) || extractAccountActionTypeValue(insights.actions, 'purchase')
+      const accConversionsForVideoFunnel = extractAccountActionTypeValue(insights.actions, 'purchase')
 
       const accountData = {
         id: accountId,
@@ -230,7 +230,8 @@ export async function GET(request: NextRequest) {
         // pra somar a lista quando presente (só vem preenchida com Conversão Personalizada
         // configurada), com fallback pro action_type de compra em actions/action_values — ver
         // mesmo raciocínio em app/api/meta-business/campaigns/route.ts.
-        conversions: sumActionStats(insights.conversions) || extractAccountActionTypeValue(insights.actions, 'purchase'),
+        // Compras (omni_purchase); `conversions` da API traz eventos de contato, não compras.
+        conversions: extractAccountActionTypeValue(insights.actions, 'purchase'),
         conversion_values: sumActionStats(insights.conversion_values) || extractAccountActionTypeValue(insights.action_values, 'purchase'),
         conversion_rate_ranking: parseFloat(insights.conversion_rate_ranking || '0'),
         quality_ranking: parseFloat(insights.quality_ranking || '0'),
