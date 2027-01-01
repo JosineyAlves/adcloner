@@ -324,7 +324,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_retention',
     label: 'Retenção do Hook',
-    description: 'Percentual de espectadores que assistiram ao menos 3 segundos do vídeo. Calculado como: Reproduções do vídeo por no mínimo 3 segundos / Reproduções de vídeo.',
+    description: 'Dos que deram play, quantos ficaram pelo menos 3 segundos. Mede a copy do gancho. Cálculo: Reproduções de 3 s ÷ Reproduções de vídeo.',
     type: 'percentage',
     visible: false,
     order: 28,
@@ -333,7 +333,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_play_rate',
     label: 'Play Rate do Hook',
-    description: 'Taxa de reprodução do vídeo em relação às impressões. Calculado como: Reproduções de vídeo / Impressões.',
+    description: 'Dos que viram o anúncio, quantos deram play no vídeo. Mede o visual dos primeiros segundos. Cálculo: Reproduções de vídeo ÷ Impressões.',
     type: 'percentage',
     visible: false,
     order: 29,
@@ -342,7 +342,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_body_retention',
     label: 'Retenção do Body',
-    description: 'Percentual de espectadores que assistiram ao menos 75% do vídeo em relação ao total de reproduções de vídeo iniciadas. Calculado como: Reproduções de 75% do vídeo / Reproduções de vídeo.',
+    description: 'Dos que deram play, quantos chegaram a 75% do vídeo. Mede formato, edição e condução. Cálculo: Reproduções de 75% ÷ Reproduções de vídeo.',
     type: 'percentage',
     visible: false,
     order: 30,
@@ -351,7 +351,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_body_conversion',
     label: 'Conversão do Body',
-    description: 'Taxa de conversão dos espectadores que chegaram ao CTA (75% do vídeo). Calculado como: Conversões (compras) / Reproduções de 75% do vídeo.',
+    description: 'Dos que chegaram a 75% do vídeo, quantos compraram. Mede a copy do corpo. Cálculo: Compras ÷ Reproduções de 75%.',
     type: 'percentage',
     visible: false,
     order: 31,
@@ -360,7 +360,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_cta_rate',
     label: 'CTA',
-    description: 'Percentual de cliques no anúncio entre espectadores que assistiram 75% do vídeo. Calculado como: Cliques no link / Reproduções de 75% do vídeo.',
+    description: 'Dos que chegaram a 75% do vídeo, quantos clicaram no link. Mede a chamada para ação; pode passar de 100%, pois há cliques antes dos 75%. Cálculo: Cliques no link ÷ Reproduções de 75%.',
     type: 'percentage',
     visible: false,
     order: 32,
