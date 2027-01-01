@@ -7,7 +7,7 @@ export interface MetricConfig {
   type: 'number' | 'currency' | 'percentage' | 'text'
   visible: boolean
   order: number
-  category: 'basic' | 'cost' | 'engagement' | 'video' | 'reach' | 'frequency'
+  category: 'basic' | 'cost' | 'engagement' | 'video' | 'reach' | 'frequency' | 'funnel' | 'messaging'
 }
 
 // Métricas nativas da Meta Insights API organizadas por categoria
@@ -351,7 +351,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_body_conversion',
     label: 'Conversão do Body',
-    description: 'Taxa de conversão dos espectadores que chegaram ao CTA (75% do vídeo). Calculado como: Conversões / Reproduções de 75% do vídeo.',
+    description: 'Taxa de conversão dos espectadores que chegaram ao CTA (75% do vídeo). Calculado como: Conversões (compras) / Reproduções de 75% do vídeo.',
     type: 'percentage',
     visible: false,
     order: 31,
@@ -365,6 +365,218 @@ export const ALL_METRICS: MetricConfig[] = [
     visible: false,
     order: 32,
     category: 'video'
+  },
+
+  // === MÉTRICAS DERIVADAS (jan/2027) ===
+  // Calculadas em lib/extra-metrics.ts a partir dos dados nativos da Meta. Todas opt-in (fora de
+  // DEFAULT_METRIC_IDS). Compras/Conversões vêm do pixel/CAPI lido pela Meta; plataformas de venda
+  // (ex.: Deu ROI) atribuem por outra via e podem divergir — não é erro de coluna.
+  {
+    id: 'average_ticket',
+    label: 'Ticket Médio',
+    description: 'Valor médio de cada compra atribuída pela Meta. Calculado como: Valor das Conversões / Conversões.',
+    type: 'currency',
+    visible: false,
+    order: 41,
+    category: 'funnel'
+  },
+  {
+    id: 'connect_rate',
+    label: 'Connect Rate',
+    description: 'Dos cliques no link, quantos chegaram a carregar a página (Page View). Calculado como: Page Views / Cliques no link. Taxa baixa indica página lenta ou pixel falhando.',
+    type: 'percentage',
+    visible: false,
+    order: 42,
+    category: 'funnel'
+  },
+  {
+    id: 'checkout_to_purchase_rate',
+    label: 'Checkout → Compra',
+    description: 'Dos inícios de checkout, quantos viraram compra. Calculado como: Conversões / Inícios de checkout.',
+    type: 'percentage',
+    visible: false,
+    order: 43,
+    category: 'funnel'
+  },
+  {
+    id: 'add_to_cart',
+    label: 'Adições ao Carrinho',
+    description: 'Eventos de adição ao carrinho (AddToCart do pixel). Só aparece se o seu site dispara esse evento.',
+    type: 'number',
+    visible: false,
+    order: 44,
+    category: 'funnel'
+  },
+  {
+    id: 'cost_per_add_to_cart',
+    label: 'Custo por Adição ao Carrinho',
+    description: 'Gasto / Adições ao carrinho.',
+    type: 'currency',
+    visible: false,
+    order: 45,
+    category: 'funnel'
+  },
+  {
+    id: 'view_content',
+    label: 'Visualizações de Conteúdo',
+    description: 'Eventos de visualização de conteúdo (ViewContent do pixel). Só aparece se o seu site dispara esse evento.',
+    type: 'number',
+    visible: false,
+    order: 46,
+    category: 'funnel'
+  },
+  {
+    id: 'cost_per_view_content',
+    label: 'Custo por Visualização de Conteúdo',
+    description: 'Gasto / Visualizações de conteúdo.',
+    type: 'currency',
+    visible: false,
+    order: 47,
+    category: 'funnel'
+  },
+  {
+    id: 'outbound_clicks',
+    label: 'Cliques de Saída',
+    description: 'Cliques em links que levam para fora da Meta (ex.: sua página de vendas).',
+    type: 'number',
+    visible: false,
+    order: 48,
+    category: 'funnel'
+  },
+  {
+    id: 'cost_per_outbound_click',
+    label: 'Custo por Clique de Saída',
+    description: 'Gasto / Cliques de saída.',
+    type: 'currency',
+    visible: false,
+    order: 49,
+    category: 'funnel'
+  },
+  {
+    id: 'video_thruplay',
+    label: 'ThruPlays',
+    description: 'Vezes que o vídeo foi reproduzido até o fim ou por pelo menos 15 segundos.',
+    type: 'number',
+    visible: false,
+    order: 50,
+    category: 'video'
+  },
+  {
+    id: 'cost_per_thruplay',
+    label: 'Custo por ThruPlay',
+    description: 'Gasto / ThruPlays.',
+    type: 'currency',
+    visible: false,
+    order: 51,
+    category: 'video'
+  },
+  {
+    id: 'video_hold_rate',
+    label: 'Hold Rate',
+    description: 'Entre quem passou dos 3 segundos (hook), quantos seguraram até 15 s ou o fim. Calculado como: ThruPlays / Reproduções de 3 segundos.',
+    type: 'percentage',
+    visible: false,
+    order: 52,
+    category: 'video'
+  },
+  {
+    id: 'video_retention_25',
+    label: 'Retenção 25% (pós-hook)',
+    description: 'Entre quem passou dos 3 segundos, quantos chegaram a 25% do vídeo. Calculado como: Reproduções de 25% / Reproduções de 3 segundos.',
+    type: 'percentage',
+    visible: false,
+    order: 53,
+    category: 'video'
+  },
+  {
+    id: 'video_retention_50',
+    label: 'Retenção 50% (pós-hook)',
+    description: 'Entre quem passou dos 3 segundos, quantos chegaram a 50% do vídeo. Calculado como: Reproduções de 50% / Reproduções de 3 segundos.',
+    type: 'percentage',
+    visible: false,
+    order: 54,
+    category: 'video'
+  },
+  {
+    id: 'video_retention_75',
+    label: 'Retenção 75% (pós-hook)',
+    description: 'Entre quem passou dos 3 segundos, quantos chegaram a 75% do vídeo. Calculado como: Reproduções de 75% / Reproduções de 3 segundos. (A coluna "Retenção do Body" usa Reproduções de vídeo como base, por isso o valor é menor.)',
+    type: 'percentage',
+    visible: false,
+    order: 55,
+    category: 'video'
+  },
+  {
+    id: 'video_retention_100',
+    label: 'Retenção 100% (pós-hook)',
+    description: 'Entre quem passou dos 3 segundos, quantos assistiram o vídeo inteiro. Calculado como: Reproduções de 100% / Reproduções de 3 segundos.',
+    type: 'percentage',
+    visible: false,
+    order: 56,
+    category: 'video'
+  },
+  {
+    id: 'messaging_conversations',
+    label: 'Conversas Iniciadas',
+    description: 'Conversas por mensagem iniciadas (janela de 7 dias). Evento próprio de mensagens: não entra em Conversões, Lucro nem ROAS.',
+    type: 'number',
+    visible: false,
+    order: 57,
+    category: 'messaging'
+  },
+  {
+    id: 'cost_per_messaging_conversation',
+    label: 'Custo por Conversa Iniciada',
+    description: 'Gasto / Conversas iniciadas.',
+    type: 'currency',
+    visible: false,
+    order: 58,
+    category: 'messaging'
+  },
+  {
+    id: 'messaging_new_contacts',
+    label: 'Novos Contatos (Mensagens)',
+    description: 'Pessoas que mandaram a primeira mensagem (novo contato). Evento próprio de mensagens: não entra em Conversões.',
+    type: 'number',
+    visible: false,
+    order: 59,
+    category: 'messaging'
+  },
+  {
+    id: 'cost_per_messaging_new_contact',
+    label: 'Custo por Novo Contato',
+    description: 'Gasto / Novos contatos de mensagens.',
+    type: 'currency',
+    visible: false,
+    order: 60,
+    category: 'messaging'
+  },
+  {
+    id: 'quality_ranking',
+    label: 'Ranking de Qualidade',
+    description: 'Qualidade percebida do anúncio frente aos concorrentes do mesmo público (da Meta). Só existe em Conjuntos e Anúncios.',
+    type: 'text',
+    visible: false,
+    order: 61,
+    category: 'basic'
+  },
+  {
+    id: 'engagement_rate_ranking',
+    label: 'Ranking de Engajamento',
+    description: 'Taxa de engajamento esperada frente aos concorrentes do mesmo público (da Meta). Só existe em Conjuntos e Anúncios.',
+    type: 'text',
+    visible: false,
+    order: 62,
+    category: 'basic'
+  },
+  {
+    id: 'conversion_rate_ranking',
+    label: 'Ranking de Conversão',
+    description: 'Taxa de conversão esperada frente aos concorrentes do mesmo público, para o mesmo objetivo (da Meta). Só existe em Conjuntos e Anúncios.',
+    type: 'text',
+    visible: false,
+    order: 63,
+    category: 'basic'
   },
 
   // === LANCE ===

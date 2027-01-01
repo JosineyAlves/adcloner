@@ -10,6 +10,7 @@ import {
   retryAfterSecondsFor
 } from '@/lib/meta-rate-limit'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
+import { computeExtraMetrics } from '@/lib/extra-metrics'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
 
 const facebookBatchAPI = new FacebookBatchAPI()
@@ -219,9 +220,7 @@ export async function GET(request: NextRequest) {
         purchase_roas: extractAccountActionTypeValue(insights.purchase_roas, 'purchase'),
         landing_page_view: extractAccountActionTypeValue(insights.actions, 'landing_page_view'),
         cost_per_ad_click: parseFloat(insights.cost_per_ad_click || '0'),
-        cost_per_outbound_click: parseFloat(insights.cost_per_outbound_click || '0'),
         cost_per_unique_outbound_click: parseFloat(insights.cost_per_unique_outbound_click || '0'),
-        cost_per_thruplay: parseFloat(insights.cost_per_thruplay || '0'),
         cost_per_15_sec_video_view: parseFloat(insights.cost_per_15_sec_video_view || '0'),
         cost_per_2_sec_continuous_video_view: parseFloat(insights.cost_per_2_sec_continuous_video_view || '0'),
         // `conversions`/`conversion_values` são list<AdsActionStats> na API, não valores
@@ -233,9 +232,8 @@ export async function GET(request: NextRequest) {
         // Compras (omni_purchase); `conversions` da API traz eventos de contato, não compras.
         conversions: extractAccountActionTypeValue(insights.actions, 'purchase'),
         conversion_values: extractAccountActionTypeValue(insights.action_values, 'purchase'),
-        conversion_rate_ranking: parseFloat(insights.conversion_rate_ranking || '0'),
-        quality_ranking: parseFloat(insights.quality_ranking || '0'),
-        engagement_rate_ranking: parseFloat(insights.engagement_rate_ranking || '0'),
+        // Métricas derivadas (ticket médio, connect rate, vídeo por etapas, mensagens, rankings)
+        ...computeExtraMetrics(insights),
         actions: Array.isArray(insights.actions) ? insights.actions.length : parseInt(insights.actions || '0'),
         
         // Informações da conta

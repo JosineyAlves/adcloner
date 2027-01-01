@@ -13,11 +13,11 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   ctr: ['ctr'],
   cpm: ['cpm'],
   cost_per_inline_link_click: ['cost_per_inline_link_click', 'inline_link_clicks'],
-  cost_per_conversion: ['cost_per_action_type', 'actions', 'conversions'],
+  cost_per_conversion: ['cost_per_action_type', 'actions'],
   cost_per_initiate_checkout: ['cost_per_action_type', 'actions'],
   initiate_checkout: ['actions'],
-  conversions: ['conversions'],
-  conversion_values: ['conversion_values', 'action_values'],
+  conversions: ['actions'],
+  conversion_values: ['action_values'],
   results: ['results'],
   reach: ['reach'],
   frequency: ['frequency', 'reach'],
@@ -35,8 +35,8 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   video_p95_watched_actions: ['video_p95_watched_actions'],
   video_p100_watched_actions: ['video_p100_watched_actions'],
   // Lucro é calculado no painel (conversion_values − spend); só precisa dos campos de receita.
-  profit: ['conversion_values', 'action_values'],
-  purchase_roas: ['purchase_roas', 'conversion_values', 'action_values'],
+  profit: ['action_values'],
+  purchase_roas: ['purchase_roas', 'action_values'],
   landing_page_view: ['actions'],
   cost_per_landing_page_view: ['cost_per_action_type', 'actions'],
 
@@ -47,8 +47,36 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   video_hook_retention: ['actions', 'video_play_actions'],
   video_hook_play_rate: ['video_play_actions'],
   video_body_retention: ['video_p75_watched_actions', 'video_play_actions'],
-  video_body_conversion: ['conversions', 'actions', 'video_p75_watched_actions'],
-  video_cta_rate: ['inline_link_clicks', 'video_p75_watched_actions']
+  video_body_conversion: ['actions', 'video_p75_watched_actions'],
+  video_cta_rate: ['inline_link_clicks', 'video_p75_watched_actions'],
+
+  // Métricas derivadas (ver lib/extra-metrics.ts). Custos "por X" são gasto ÷ contagem do evento,
+  // então só precisam de `actions` (ou do campo de contagem próprio).
+  average_ticket: ['actions', 'action_values'],
+  connect_rate: ['actions', 'inline_link_clicks'],
+  checkout_to_purchase_rate: ['actions'],
+  add_to_cart: ['actions'],
+  cost_per_add_to_cart: ['actions'],
+  view_content: ['actions'],
+  cost_per_view_content: ['actions'],
+  outbound_clicks: ['outbound_clicks'],
+  cost_per_outbound_click: ['outbound_clicks'],
+  video_thruplay: ['video_thruplay_watched_actions'],
+  cost_per_thruplay: ['video_thruplay_watched_actions'],
+  video_hold_rate: ['video_thruplay_watched_actions', 'actions'],
+  video_retention_25: ['video_p25_watched_actions', 'actions'],
+  video_retention_50: ['video_p50_watched_actions', 'actions'],
+  video_retention_75: ['video_p75_watched_actions', 'actions'],
+  video_retention_100: ['video_p100_watched_actions', 'actions'],
+  // Mensagens: action_types onsite_conversion.messaging_* (separados de compras/Conversões).
+  messaging_conversations: ['actions'],
+  cost_per_messaging_conversation: ['actions'],
+  messaging_new_contacts: ['actions'],
+  cost_per_messaging_new_contact: ['actions'],
+  // Rankings só existem em conjunto/anúncio (enum de texto).
+  quality_ranking: ['quality_ranking'],
+  engagement_rate_ranking: ['engagement_rate_ranking'],
+  conversion_rate_ranking: ['conversion_rate_ranking']
   // impressions/clicks/spend não entram aqui de propósito: são sempre incluídos (ver
   // *_ALWAYS_FIELDS abaixo), já que os cards de resumo da tela (Gasto Total, Impressões,
   // Cliques) dependem deles independentemente de quais colunas estejam visíveis na tabela.

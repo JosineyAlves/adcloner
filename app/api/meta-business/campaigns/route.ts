@@ -13,6 +13,7 @@ import {
   retryAfterSecondsFor
 } from '@/lib/meta-rate-limit'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
+import { computeExtraMetrics, EMPTY_EXTRA_METRICS, type ExtraMetrics } from '@/lib/extra-metrics'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -370,6 +371,7 @@ export async function GET(request: NextRequest) {
           const insightsResponse = insightsResponses[i]
           
           try {
+            let extraMetrics: ExtraMetrics = { ...EMPTY_EXTRA_METRICS }
             let insights = {
               // Métricas básicas (disponíveis em todos os níveis)
               impressions: 0,
@@ -427,6 +429,7 @@ export async function GET(request: NextRequest) {
               const insightsData = JSON.parse(insightsResponse.body || '{}')
             if (insightsData.data && insightsData.data.length > 0) {
               const insight = insightsData.data[0]
+              extraMetrics = computeExtraMetrics(insight)
               // Debug: Log dos valores de reach e frequency
               console.log(`🔍 Campaign ${campaign.id} (${campaign.name}) - Reach da API: ${insight.reach}, Frequency da API: ${insight.frequency}`)
               // Debug: Log das impressões para identificar problema
@@ -587,6 +590,8 @@ export async function GET(request: NextRequest) {
               engagement_rate_ranking: insights.engagement_rate_ranking,
               actions: insights.actions,
               
+              // Métricas derivadas (ticket médio, connect rate, vídeo por etapas, mensagens, rankings...)
+              ...(extraMetrics as Partial<ExtraMetrics>),
               // Métricas de vídeo detalhadas
               videoMetrics: videoMetrics
             }
@@ -651,6 +656,7 @@ export async function GET(request: NextRequest) {
               video_body_retention: 0,
               video_body_conversion: 0,
               video_cta_rate: 0,
+              ...EMPTY_EXTRA_METRICS,
               
               // Métricas específicas de campanhas (não disponíveis em adsets/ads)
               cost_per_conversion: 0,

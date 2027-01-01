@@ -348,6 +348,8 @@ export class FacebookBatchAPI {
       'video_p100_watched_actions',
       'video_continuous_2_sec_watched_actions',
       'video_time_watched_actions',
+      'video_thruplay_watched_actions',
+      'outbound_clicks',
       
       // Métricas de qualidade
       'quality_ranking',

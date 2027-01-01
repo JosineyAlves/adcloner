@@ -12,6 +12,7 @@ import {
   retryAfterSecondsFor
 } from '@/lib/meta-rate-limit'
 import { resolveMetaAccessToken } from '@/lib/meta-connections'
+import { computeExtraMetrics, EMPTY_EXTRA_METRICS, type ExtraMetrics } from '@/lib/extra-metrics'
 import { getAuthenticatedUserId } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -368,6 +369,7 @@ export async function GET(request: NextRequest) {
           const insightsResponse = insightsResponses[i]
           
           try {
+            let extraMetrics: ExtraMetrics = { ...EMPTY_EXTRA_METRICS }
             let insights = {
               // Métricas básicas (disponíveis em todos os níveis)
               impressions: 0,
@@ -418,6 +420,7 @@ export async function GET(request: NextRequest) {
               const insightsData = JSON.parse(insightsResponse.body || '{}')
               if (insightsData.data && insightsData.data.length > 0) {
                 const insight = insightsData.data[0]
+                extraMetrics = computeExtraMetrics(insight)
             // Debug: Log detalhado de TODOS os campos retornados pela API
             console.log(`🔍 AdSet ${adSet.id} (${adSet.name}) - Dados completos da API:`, JSON.stringify(insight, null, 2))
             // Debug: Log dos valores de reach e frequency
@@ -581,6 +584,8 @@ export async function GET(request: NextRequest) {
               video_body_conversion: insights.video_p75_watched_actions > 0 ? (insights.conversions / insights.video_p75_watched_actions) * 100 : 0,
               video_cta_rate: insights.video_p75_watched_actions > 0 ? (insights.inline_link_clicks / insights.video_p75_watched_actions) * 100 : 0,
               
+              // Métricas derivadas (ticket médio, connect rate, vídeo por etapas, mensagens, rankings...)
+              ...(extraMetrics as Partial<ExtraMetrics>),
               // Métricas de vídeo detalhadas
               videoMetrics: videoMetrics,
               
@@ -669,6 +674,7 @@ export async function GET(request: NextRequest) {
               video_body_retention: 0,
               video_body_conversion: 0,
               video_cta_rate: 0,
+              ...EMPTY_EXTRA_METRICS,
               
               created_time: adSet.created_time,
               updated_time: adSet.updated_time,

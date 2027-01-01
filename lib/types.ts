@@ -1,3 +1,5 @@
+import type { ExtraMetrics } from './extra-metrics'
+
 export interface FacebookAccount {
   id: string
   name: string
@@ -127,7 +129,7 @@ export interface User {
 
 // ===== TIPOS PARA META BUSINESS VIEW =====
 
-export interface MetaAccount {
+export interface MetaAccount extends Partial<ExtraMetrics> {
   id: string
   name: string
   account_currency: string
@@ -209,7 +211,7 @@ export interface MetaAccount {
   videoMetrics?: VideoMetrics
 }
 
-export interface MetaCampaign {
+export interface MetaCampaign extends Partial<ExtraMetrics> {
   id: string
   name: string
   objective: string
@@ -297,7 +299,7 @@ export interface MetaCampaign {
   videoMetrics?: VideoMetrics
 }
 
-export interface MetaAdSet {
+export interface MetaAdSet extends Partial<ExtraMetrics> {
   id: string
   // Mesmo valor de `id`, exposto com nome próprio pra ser a coluna opcional "ID do Conjunto"
   // (lib/metrics-config.ts) sem tratamento especial na tabela/ordenação. Nos anúncios, `adset_id`
@@ -394,7 +396,7 @@ export interface MetaAdSet {
   account_name: string
 }
 
-export interface MetaAd {
+export interface MetaAd extends Partial<ExtraMetrics> {
   id: string
   // Mesmo valor de `id`, exposto com nome próprio pra poder ser a coluna opcional "ID do Anúncio"
   // (lib/metrics-config.ts) sem tratamento especial na tabela/ordenação.

@@ -123,7 +123,23 @@ export default function AdsTable({
     video_hook_play_rate: { numerator: 'video_play_actions', denominator: 'impressions', multiplier: 100 },
     video_body_retention: { numerator: 'video_p75_watched_actions', denominator: 'video_play_actions', multiplier: 100 },
     video_body_conversion: { numerator: 'conversions', denominator: 'video_p75_watched_actions', multiplier: 100 },
-    video_cta_rate: { numerator: 'inline_link_clicks', denominator: 'video_p75_watched_actions', multiplier: 100 }
+    video_cta_rate: { numerator: 'inline_link_clicks', denominator: 'video_p75_watched_actions', multiplier: 100 },
+
+    // Métricas derivadas (ver lib/extra-metrics.ts): sempre razão entre totais das linhas.
+    average_ticket: { numerator: 'conversion_values', denominator: 'conversions' },
+    connect_rate: { numerator: 'landing_page_view', denominator: 'inline_link_clicks', multiplier: 100 },
+    checkout_to_purchase_rate: { numerator: 'conversions', denominator: 'initiate_checkout', multiplier: 100 },
+    cost_per_add_to_cart: { numerator: 'spend', denominator: 'add_to_cart' },
+    cost_per_view_content: { numerator: 'spend', denominator: 'view_content' },
+    cost_per_outbound_click: { numerator: 'spend', denominator: 'outbound_clicks' },
+    cost_per_thruplay: { numerator: 'spend', denominator: 'video_thruplay' },
+    video_hold_rate: { numerator: 'video_thruplay', denominator: 'video_views_3s', multiplier: 100 },
+    video_retention_25: { numerator: 'video_p25_watched_actions', denominator: 'video_views_3s', multiplier: 100 },
+    video_retention_50: { numerator: 'video_p50_watched_actions', denominator: 'video_views_3s', multiplier: 100 },
+    video_retention_75: { numerator: 'video_p75_watched_actions', denominator: 'video_views_3s', multiplier: 100 },
+    video_retention_100: { numerator: 'video_p100_watched_actions', denominator: 'video_views_3s', multiplier: 100 },
+    cost_per_messaging_conversation: { numerator: 'spend', denominator: 'messaging_conversations' },
+    cost_per_messaging_new_contact: { numerator: 'spend', denominator: 'messaging_new_contacts' }
   }
 
   const NON_ADDITIVE_METRICS = new Set(['reach', 'frequency', 'unique_clicks', 'unique_ctr', 'unique_inline_link_clicks', 'unique_inline_link_click_ctr'])
