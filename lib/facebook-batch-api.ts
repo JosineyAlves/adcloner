@@ -277,10 +277,12 @@ export class FacebookBatchAPI {
   createCampaignInsightsBatch(campaignIds: string[], datePreset: string, since?: string, until?: string, metricIdsParam?: string | null): BatchRequest[] {
     const dateParam = this.buildDateQueryParam(datePreset, since, until)
 
-    const fields = [
+    // Set: a Meta recusa (erro 2500) o mesmo campo repetido (ex.: quality_ranking, que está nos campos
+    // sempre pedidos e também nos opcionais quando nenhuma coluna é informada, como no Dashboard).
+    const fields = Array.from(new Set([
       ...CAMPAIGN_ALWAYS_FIELDS,
       ...resolveOptionalInsightFields(metricIdsParam ?? null)
-    ].join(',')
+    ])).join(',')
 
     return campaignIds.map(campaignId => ({
       method: 'GET',
@@ -518,10 +520,10 @@ export class FacebookBatchAPI {
   createAdSetInsightsBatch(adSetIds: string[], datePreset: string, since?: string, until?: string, metricIdsParam?: string | null): BatchRequest[] {
     const dateParam = this.buildDateQueryParam(datePreset, since, until)
 
-    const fields = [
+    const fields = Array.from(new Set([
       ...ADSET_OR_AD_ALWAYS_FIELDS,
       ...resolveOptionalInsightFields(metricIdsParam ?? null)
-    ].join(',')
+    ])).join(',')
 
     return adSetIds.map(adSetId => ({
       method: 'GET',
@@ -562,10 +564,10 @@ export class FacebookBatchAPI {
   createAdInsightsBatch(adIds: string[], datePreset: string, since?: string, until?: string, metricIdsParam?: string | null): BatchRequest[] {
     const dateParam = this.buildDateQueryParam(datePreset, since, until)
 
-    const fields = [
+    const fields = Array.from(new Set([
       ...ADSET_OR_AD_ALWAYS_FIELDS,
       ...resolveOptionalInsightFields(metricIdsParam ?? null)
-    ].join(',')
+    ])).join(',')
 
     return adIds.map(adId => ({
       method: 'GET',
