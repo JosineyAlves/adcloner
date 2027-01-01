@@ -5,6 +5,7 @@ import { AlertCircle } from 'lucide-react'
 import { MetaAccount } from '@/lib/types'
 import { MetricConfig } from '@/lib/metrics-config'
 import { useTableSort } from '@/hooks/useTableSort'
+import { metricValueOf, totalHasNoBase } from '@/lib/metric-display'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import MetricValue from './MetricValue'
 
@@ -150,6 +151,8 @@ export default function AccountsTable({
   const metricTotals = visibleMetrics.map((metric) => {
     // Campos de texto (ex.: ID da Campanha) não têm soma/média com leitura útil.
     if (metric.type === 'text') return null
+    // Métrica de vídeo/funil sem base em nenhuma linha (ex.: só anúncios de imagem): "-".
+    if (totalHasNoBase(accounts as any[], metric.id)) return null
     const ratio = RATIO_METRICS[metric.id]
     if (ratio) {
       let totalNumerator = 0
@@ -178,7 +181,7 @@ export default function AccountsTable({
   })
 
   // Ordenação por coluna (clique no cabeçalho) — ver hooks/useTableSort.ts.
-  const { sortConfig, handleSort, sortedRows: sortedAccounts } = useTableSort<MetaAccount>(accounts, 'name')
+  const { sortConfig, handleSort, sortedRows: sortedAccounts } = useTableSort<MetaAccount>(accounts, 'name', (row, key) => metricValueOf(row, key))
 
   if (!accounts || accounts.length === 0) {
     return (
@@ -281,7 +284,7 @@ export default function AccountsTable({
                   </div>
                 </td>
                 {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                  const value = (account as any)[metric.id]
+                  const value = metricValueOf(account, metric.id)
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
                   return (
                     <td key={metric.id} className="px-4 py-3 text-sm text-gray-900 dark:text-white whitespace-nowrap">

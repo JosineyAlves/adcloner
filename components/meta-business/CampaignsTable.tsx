@@ -21,6 +21,7 @@ import BudgetEditor, { lastBudgetChangeLabel } from './BudgetEditor'
 import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import { useTableSort } from '@/hooks/useTableSort'
+import { metricValueOf, totalHasNoBase } from '@/lib/metric-display'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import MetricValue from './MetricValue'
 import LastUpdatesCell, { ChangeSnapshot } from './LastUpdatesCell'
@@ -189,6 +190,8 @@ export default function CampaignsTable({
     // pessoa várias vezes (ex.: alcance 64.981 nas linhas x 43.058 reais na Meta). Com mais de uma linha
     // o total fica em "-"; com uma linha só o valor da própria linha é exato.
     if (NON_ADDITIVE_METRICS.has(metric.id) && campaigns.length > 1) return null
+    // Métrica de vídeo/funil sem base em nenhuma linha (ex.: só anúncios de imagem): "-".
+    if (totalHasNoBase(campaigns as any[], metric.id)) return null
     const ratio = RATIO_METRICS[metric.id]
     if (ratio) {
       let totalNumerator = 0
@@ -222,7 +225,7 @@ export default function CampaignsTable({
   const { sortConfig, handleSort, sortedRows: sortedCampaigns } = useTableSort<MetaCampaign>(
     campaigns,
     'name',
-    (row, key) => (key === 'budget' ? row.daily_budget || row.lifetime_budget || 0 : (row as any)[key])
+    (row, key) => (key === 'budget' ? row.daily_budget || row.lifetime_budget || 0 : metricValueOf(row, key))
   )
 
   // Largura ajustável (arrastar + duplo-clique pra ajustar ao conteúdo) das colunas Nome,
@@ -302,7 +305,7 @@ export default function CampaignsTable({
                               <ColumnResizeHandle
                                 onMouseDown={(e) => startResize(metric.id, metricColWidth || ((e.currentTarget as HTMLElement).closest('th')?.offsetWidth ?? 240))(e)}
                                 onDoubleClick={() => metric.id === 'last_updates' ? undefined : autoFit(metric.id, [
-                                  ...campaigns.map(c => formatMetricValue((c as any)[metric.id], metric.type, metric.id)),
+                                  ...campaigns.map(c => formatMetricValue(metricValueOf(c, metric.id), metric.type, metric.id)),
                                   metric.label
                                 ])}
                                 isResizing={resizingId === metric.id}
@@ -404,7 +407,7 @@ export default function CampaignsTable({
                     <ColumnResizeHandle
                       onMouseDown={(e) => startResize(metric.id, metricColWidth || ((e.currentTarget as HTMLElement).closest('th')?.offsetWidth ?? 240))(e)}
                       onDoubleClick={() => metric.id === 'last_updates' ? undefined : autoFit(metric.id, [
-                        ...campaigns.map(c => formatMetricValue((c as any)[metric.id], metric.type, metric.id)),
+                        ...campaigns.map(c => formatMetricValue(metricValueOf(c, metric.id), metric.type, metric.id)),
                         metric.label
                       ])}
                       isResizing={resizingId === metric.id}
@@ -522,7 +525,7 @@ export default function CampaignsTable({
                   // MetaCampaign não tem campo `campaign_id` próprio — a campanha É o `id`. Os
                   // outros 3 níveis (conjunto/anúncio) já têm `campaign_id` como campo real
                   // (referência ao pai), então essa troca só é necessária aqui.
-                  const value = metric.id === 'campaign_id' ? campaign.id : (campaign as any)[metric.id]
+                  const value = metric.id === 'campaign_id' ? campaign.id : metricValueOf(campaign, metric.id)
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
                   return (
                     <td key={metric.id} className="px-4 py-3 text-sm text-gray-900 dark:text-white whitespace-nowrap" style={colStyle(metric.id, metricColWidth)}>

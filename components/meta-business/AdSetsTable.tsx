@@ -23,6 +23,7 @@ import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import MetricsColumn from './MetricsColumn'
 import { useTableSort } from '@/hooks/useTableSort'
+import { metricValueOf, totalHasNoBase } from '@/lib/metric-display'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import MetricValue from './MetricValue'
 import LastUpdatesCell, { ChangeSnapshot } from './LastUpdatesCell'
@@ -173,6 +174,8 @@ export default function AdSetsTable({
     // pessoa várias vezes (ex.: alcance 64.981 nas linhas x 43.058 reais na Meta). Com mais de uma linha
     // o total fica em "-"; com uma linha só o valor da própria linha é exato.
     if (NON_ADDITIVE_METRICS.has(metric.id) && adSets.length > 1) return null
+    // Métrica de vídeo/funil sem base em nenhuma linha (ex.: só anúncios de imagem): "-".
+    if (totalHasNoBase(adSets as any[], metric.id)) return null
     const ratio = RATIO_METRICS[metric.id]
     if (ratio) {
       let totalNumerator = 0
@@ -204,7 +207,7 @@ export default function AdSetsTable({
   const { sortConfig, handleSort, sortedRows: sortedAdSets } = useTableSort<MetaAdSet>(
     adSets,
     'name',
-    (row, key) => (key === 'budget' ? row.daily_budget || row.lifetime_budget || 0 : (row as any)[key])
+    (row, key) => (key === 'budget' ? row.daily_budget || row.lifetime_budget || 0 : metricValueOf(row, key))
   )
 
   // Largura ajustável (arrastar + duplo-clique pra ajustar ao conteúdo) das colunas Nome,
@@ -320,7 +323,7 @@ export default function AdSetsTable({
                       <ColumnResizeHandle
                         onMouseDown={(e) => startResize(metric.id, metricColWidth || ((e.currentTarget as HTMLElement).closest('th')?.offsetWidth ?? 240))(e)}
                         onDoubleClick={() => metric.id === 'last_updates' ? undefined : autoFit(metric.id, [
-                          ...adSets.map(a => formatMetricValue((a as any)[metric.id], metric.type, metric.id)),
+                          ...adSets.map(a => formatMetricValue(metricValueOf(a, metric.id), metric.type, metric.id)),
                           metric.label
                         ])}
                         isResizing={resizingId === metric.id}
@@ -416,7 +419,7 @@ export default function AdSetsTable({
                     <ColumnResizeHandle
                       onMouseDown={(e) => startResize(metric.id, metricColWidth || ((e.currentTarget as HTMLElement).closest('th')?.offsetWidth ?? 240))(e)}
                       onDoubleClick={() => metric.id === 'last_updates' ? undefined : autoFit(metric.id, [
-                        ...adSets.map(a => formatMetricValue((a as any)[metric.id], metric.type, metric.id)),
+                        ...adSets.map(a => formatMetricValue(metricValueOf(a, metric.id), metric.type, metric.id)),
                         metric.label
                       ])}
                       isResizing={resizingId === metric.id}
@@ -581,7 +584,7 @@ export default function AdSetsTable({
                     )
                   }
 
-                  const value = (adSet as any)[metric.id]
+                  const value = metricValueOf(adSet, metric.id)
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
                   return (
                     <td key={metric.id} className="px-4 py-3 text-sm text-gray-900 dark:text-white whitespace-nowrap" style={colStyle(metric.id, metricColWidth)}>

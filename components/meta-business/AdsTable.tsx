@@ -21,6 +21,7 @@ import NameEditor from './NameEditor'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import MetricsColumn from './MetricsColumn'
 import { useTableSort } from '@/hooks/useTableSort'
+import { metricValueOf, totalHasNoBase } from '@/lib/metric-display'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import MetricValue from './MetricValue'
 import { useResizableColumns } from '@/hooks/useResizableColumns'
@@ -151,6 +152,8 @@ export default function AdsTable({
     // pessoa várias vezes (ex.: alcance 64.981 nas linhas x 43.058 reais na Meta). Com mais de uma linha
     // o total fica em "-"; com uma linha só o valor da própria linha é exato.
     if (NON_ADDITIVE_METRICS.has(metric.id) && ads.length > 1) return null
+    // Métrica de vídeo/funil sem base em nenhuma linha (ex.: só anúncios de imagem): "-".
+    if (totalHasNoBase(ads as any[], metric.id)) return null
     const ratio = RATIO_METRICS[metric.id]
     if (ratio) {
       let totalNumerator = 0
@@ -180,7 +183,7 @@ export default function AdsTable({
 
   // Ordenação por coluna (clique no cabeçalho) — ver hooks/useTableSort.ts. Anúncios não têm
   // coluna de orçamento.
-  const { sortConfig, handleSort, sortedRows: sortedAds } = useTableSort<MetaAd>(ads, 'name')
+  const { sortConfig, handleSort, sortedRows: sortedAds } = useTableSort<MetaAd>(ads, 'name', (row, key) => metricValueOf(row, key))
 
   // Largura ajustável (arrastar + duplo-clique pra ajustar ao conteúdo) das colunas Nome
   // e de cada métrica visível — ver hooks/useResizableColumns.ts.
@@ -290,7 +293,7 @@ export default function AdsTable({
                       <ColumnResizeHandle
                         onMouseDown={startResize(metric.id, metricColWidth)}
                         onDoubleClick={() => autoFit(metric.id, [
-                          ...ads.map(a => formatMetricValue((a as any)[metric.id], metric.type, metric.id)),
+                          ...ads.map(a => formatMetricValue(metricValueOf(a, metric.id), metric.type, metric.id)),
                           metric.label
                         ])}
                         isResizing={resizingId === metric.id}
@@ -373,7 +376,7 @@ export default function AdsTable({
                     <ColumnResizeHandle
                       onMouseDown={startResize(metric.id, metricColWidth)}
                       onDoubleClick={() => autoFit(metric.id, [
-                        ...ads.map(a => formatMetricValue((a as any)[metric.id], metric.type, metric.id)),
+                        ...ads.map(a => formatMetricValue(metricValueOf(a, metric.id), metric.type, metric.id)),
                         metric.label
                       ])}
                       isResizing={resizingId === metric.id}
@@ -431,7 +434,7 @@ export default function AdsTable({
                   />
                 </td>
                 {showMetrics && metrics.filter(m => m.visible).map((metric) => {
-                  const value = (ad as any)[metric.id]
+                  const value = metricValueOf(ad, metric.id)
                   const formattedValue = formatMetricValue(value, metric.type, metric.id)
                   const metricColWidth = getWidth(metric.id, 150)
                   return (
