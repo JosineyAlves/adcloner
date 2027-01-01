@@ -107,3 +107,18 @@ export function safeRaw(payload: Record<string, string>): Record<string, string>
   }
   return raw
 }
+
+/**
+ * Upsell: true quando o evento/tipo se chama "upsell" ou quando algum campo com "upsell" no nome vem
+ * preenchido com valor verdadeiro (ex.: products_0_isUpsell = true na H&W). Campo "false"/"0"/vazio não conta.
+ * Hoje só a H&W informa upsell; na Greenn nenhum campo de upsell foi visto (jan/2027), então a checagem
+ * genérica fica pronta para quando aparecer um.
+ */
+export function detectUpsell(payload: Record<string, string>): boolean {
+  for (const [k, v] of Object.entries(payload)) {
+    const val = String(v ?? '').trim().toLowerCase()
+    if (/^(event|event_type|type|order_type|sale_type)$/i.test(k) && /upsell/.test(val)) return true
+    if (/upsell/i.test(k) && val !== '' && val !== '0' && val !== 'false' && val !== 'null') return true
+  }
+  return false
+}

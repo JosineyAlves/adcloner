@@ -18,6 +18,12 @@ export interface OrderBumpStats {
   mainSales: number
   /** Comissão líquida dos bumps, por moeda (em unidades, não centavos). */
   bumpCommission: ByCurrency
+  /** Upsells vendidos no período (venda marcada como is_upsell). */
+  upsells: number
+  /** Vendas principais de plataformas que informam upsell (Greenn e H&W) — base da taxa de upsell. */
+  upsellBase: number
+  /** Comissão líquida dos upsells, por moeda. */
+  upsellCommission: ByCurrency
   /** Comissão líquida de TODAS as vendas do período (para a % do bump no total), por moeda. */
   totalCommission: ByCurrency
   /** Por produto do bump. */
@@ -43,7 +49,7 @@ export async function getOrderBumpStats(userId: string, since: string, until: st
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await sb
       .from('hw_sales')
-      .select('order_number, provider, currency, commission_cents, product_name, bump_of:raw->>bump_of_order')
+      .select('order_number, provider, currency, commission_cents, product_name, bump_of:raw->>bump_of_order, upsell:raw->>is_upsell')
       .eq('user_id', userId)
       .eq('is_test', false)
       .gte('received_at', dayStart(since))
@@ -70,7 +76,7 @@ export async function getOrderBumpStats(userId: string, since: string, until: st
   }
 
   const stats: OrderBumpStats = {
-    bumps: 0, mainSales: 0, bumpCommission: {}, totalCommission: {}, byBumpProduct: [], byMainProduct: [],
+    bumps: 0, mainSales: 0, bumpCommission: {}, upsells: 0, upsellBase: 0, upsellCommission: {}, totalCommission: {}, byBumpProduct: [], byMainProduct: [],
   }
   const bumpProducts = new Map<string, { name: string; count: number; commission: ByCurrency }>()
   const mainProducts = new Map<string, number>()
@@ -89,8 +95,12 @@ export async function getOrderBumpStats(userId: string, since: string, until: st
       bumpProducts.set(name, p)
       const parent = productByOrder.get(String(r.bump_of)) || 'Venda principal fora do período'
       mainProducts.set(parent, (mainProducts.get(parent) || 0) + 1)
-    } else if (r.provider === 'greenn') {
-      stats.mainSales += 1
+    } else if (r.upsell === '1') {
+      stats.upsells += 1
+      add(stats.upsellCommission, cur, value)
+    } else {
+      if (r.provider === 'greenn') stats.mainSales += 1
+      if (r.provider === 'greenn' || r.provider === 'hw') stats.upsellBase += 1
     }
   }
 

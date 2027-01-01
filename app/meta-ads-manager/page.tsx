@@ -27,6 +27,7 @@ import Select from '@/components/ui/Select'
 import MultiSelect from '@/components/ui/MultiSelect'
 import AccountsTable from '@/components/meta-business/AccountsTable'
 import CampaignsTable from '@/components/meta-business/CampaignsTable'
+import { useSalesAttribution } from '@/hooks/useSalesAttribution'
 import AdSetsTable from '@/components/meta-business/AdSetsTable'
 import AdsTable from '@/components/meta-business/AdsTable'
 import MetaBusinessMetricsSelector from '@/components/meta-business/MetricsSelector'
@@ -119,6 +120,8 @@ export default function MetaBusinessPage() {
   // as tabelas (displayAccounts/displayCampaigns/... mais abaixo), item a item.
   const { convertItem, currencyOfAccount } = useCurrency()
   useCurrencyPeriod(datePreset, customRange)
+  // Order bump / upsell por linha (vendas por postback atribuídas pelo ID da UTM).
+  const salesAttribution = useSalesAttribution(datePreset, customRange)
   const [accounts, setAccounts] = useState<MetaAccount[]>(() => cachedMetaBusiness?.data.accounts || [])
   const [campaigns, setCampaigns] = useState<MetaCampaign[]>(() => cachedMetaBusiness?.data.campaigns || [])
   const [adSets, setAdSets] = useState<MetaAdSet[]>(() => cachedMetaBusiness?.data.adSets || [])
@@ -1274,9 +1277,9 @@ export default function MetaBusinessPage() {
   // Versões convertidas para a moeda de exibição — só estas vão para as tabelas. Cada item é
   // convertido pela moeda da PRÓPRIA conta antes de a tabela somar o rodapé de totais.
   const displayAccounts = filteredAccounts.map(a => convertItem(a, currencyOfAccount(a.id)))
-  const displayCampaigns = filteredCampaigns.map(c => convertItem(c))
-  const displayAdSets = filteredAdSets.map(a => convertItem(a))
-  const displayAds = filteredAds.map(a => convertItem(a))
+  const displayCampaigns = filteredCampaigns.map(c => salesAttribution.decorate('campaigns', convertItem(c)))
+  const displayAdSets = filteredAdSets.map(a => salesAttribution.decorate('adsets', convertItem(a)))
+  const displayAds = filteredAds.map(a => salesAttribution.decorate('ads', convertItem(a)))
 
   // Só bloqueia a tela inteira com o spinner se não houver NADA em cache para mostrar
   // (nem contas do Facebook, nem dados salvos do Meta Business de uma visita anterior).

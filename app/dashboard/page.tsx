@@ -751,6 +751,28 @@ export default function DashboardPage() {
                       size="secondary"
                       trend="neutral"
                     />
+                    <StatsCard
+                      title="Upsells"
+                      value={orderBumps.summary ? orderBumps.summary.upsells.toLocaleString('pt-BR') : '—'}
+                      description={
+                        orderBumps.summary
+                          ? `Aceitação ${orderBumps.summary.upsellRate === null ? '—' : `${orderBumps.summary.upsellRate.toFixed(1).replace('.', ',')}%`} (${orderBumps.summary.upsells} em ${orderBumps.summary.upsellBase} vendas)`
+                          : undefined
+                      }
+                      size="secondary"
+                      trend={orderBumps.summary && orderBumps.summary.upsells > 0 ? 'up' : 'neutral'}
+                    />
+                    <StatsCard
+                      title="Receita de Upsells"
+                      value={orderBumps.summary ? formatCurrency(orderBumps.summary.upsellRevenue) : '—'}
+                      description={
+                        orderBumps.summary
+                          ? `Comissão líquida · ${orderBumps.summary.upsellShare === null ? '—' : `${orderBumps.summary.upsellShare.toFixed(1).replace('.', ',')}%`} do total`
+                          : undefined
+                      }
+                      size="secondary"
+                      trend="neutral"
+                    />
                   </>
                 )}
               </div>

@@ -14,6 +14,9 @@ interface Stats {
   bumps: number
   mainSales: number
   bumpCommission: ByCurrency
+  upsells?: number
+  upsellBase?: number
+  upsellCommission?: ByCurrency
   totalCommission: ByCurrency
 }
 
@@ -26,6 +29,16 @@ export interface OrderBumpSummary {
   rate: number | null
   /** % da comissão total que veio dos bumps, null sem comissão. */
   share: number | null
+  /** Upsells vendidos (0 enquanto a plataforma não marcar upsell). */
+  upsells: number
+  /** Comissão líquida dos upsells na moeda de exibição. */
+  upsellRevenue: number
+  /** Vendas principais que podem ter upsell (base da taxa). */
+  upsellBase: number
+  /** upsells ÷ vendas principais (%), null sem vendas principais. */
+  upsellRate: number | null
+  /** % da comissão total que veio dos upsells, null sem comissão. */
+  upsellShare: number | null
 }
 
 export function useOrderBumps(datePreset: string, customRange?: { since: string; until: string }) {
@@ -62,12 +75,18 @@ export function useOrderBumps(datePreset: string, customRange?: { since: string;
     const sum = (m: ByCurrency) => Object.entries(m).reduce((t, [cur, v]) => t + convertMoney(v, cur), 0)
     const revenue = sum(stats.bumpCommission)
     const total = sum(stats.totalCommission)
+    const upsellRevenue = sum(stats.upsellCommission ?? {})
     return {
       bumps: stats.bumps,
       mainSales: stats.mainSales,
       revenue,
       rate: stats.mainSales > 0 ? (stats.bumps / stats.mainSales) * 100 : null,
       share: total > 0 ? (revenue / total) * 100 : null,
+      upsells: stats.upsells ?? 0,
+      upsellRevenue,
+      upsellBase: stats.upsellBase ?? 0,
+      upsellRate: (stats.upsellBase ?? 0) > 0 ? ((stats.upsells ?? 0) / (stats.upsellBase ?? 0)) * 100 : null,
+      upsellShare: total > 0 ? (upsellRevenue / total) * 100 : null,
     }
   }, [stats, convertMoney])
 

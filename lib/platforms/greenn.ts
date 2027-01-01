@@ -1,6 +1,6 @@
 import type { CheckoutEvent, ParsedSale, PlatformAdapter } from './types'
 import { NO_CHECKOUT } from './types'
-import { pick, safeRaw, splitNameId, payoutToCents, fullPayload } from './common'
+import { pick, safeRaw, splitNameId, payoutToCents, fullPayload, detectUpsell } from './common'
 
 // ---- Greenn -----------------------------------------------------------------------------------
 // Observado (18–25/12/2026, 74 vendas): um POST JSON por mudança de status da venda.
@@ -45,6 +45,9 @@ export function parseGreennSale(payload: Record<string, string>): ParsedSale {
   // futuro tracker contar o pedido (principal + bump) como uma compra só.
   const bumpOfOrder = pick(payload, ['sale_bump_id'])
   if (bumpOfOrder) raw['bump_of_order'] = bumpOfOrder
+  // Upsell: marcado em raw/raw_full como is_upsell=1 (lido por lib/sales-attribution.ts).
+  const isUpsell = detectUpsell(payload)
+  if (isUpsell) raw['is_upsell'] = '1'
 
   return {
     provider: 'greenn',
@@ -61,7 +64,7 @@ export function parseGreennSale(payload: Record<string, string>): ParsedSale {
     isTest: false,
     bumpOfOrder,
     raw,
-    rawFull: { ...fullPayload(payload), ...(bumpOfOrder ? { bump_of_order: bumpOfOrder } : {}) },
+    rawFull: { ...fullPayload(payload), ...(bumpOfOrder ? { bump_of_order: bumpOfOrder } : {}), ...(isUpsell ? { is_upsell: '1' } : {}) },
   }
 }
 

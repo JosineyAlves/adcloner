@@ -7,7 +7,7 @@
  * É também o adaptador padrão: o que nenhuma outra plataforma reconhece é lido como H&W.
  */
 import type { CheckoutEvent, ParsedSale, PlatformAdapter } from './types'
-import { pick, safeRaw, splitNameId, payoutToCents, fullPayload } from './common'
+import { pick, safeRaw, splitNameId, payoutToCents, fullPayload, detectUpsell } from './common'
 
 export function parseHwSale(payload: Record<string, string>): ParsedSale {
   const event = (pick(payload, ['event_type', 'event', 'type']) || '').toLowerCase()
@@ -23,6 +23,8 @@ export function parseHwSale(payload: Record<string, string>): ParsedSale {
   const testFlag = (pick(payload, ['is_test', 'istest', 'test']) || '').toLowerCase()
 
   const raw = safeRaw(payload)
+  const isUpsell = detectUpsell(payload)
+  if (isUpsell) raw['is_upsell'] = '1'
 
   return {
     provider: 'hw',
@@ -38,7 +40,7 @@ export function parseHwSale(payload: Record<string, string>): ParsedSale {
     placement: pick(payload, ['utm_term']),
     isTest: testFlag === 'true' || testFlag === '1',
     raw,
-    rawFull: fullPayload(payload),
+    rawFull: { ...fullPayload(payload), ...(isUpsell ? { is_upsell: '1' } : {}) },
   }
 }
 

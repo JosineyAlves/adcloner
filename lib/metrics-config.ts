@@ -408,6 +408,81 @@ export const ALL_METRICS: MetricConfig[] = [
     category: 'funnel'
   },
   {
+    id: 'arpu',
+    label: 'ARPU',
+    description: 'Quanto cada pessoa que viu a página gerou de faturamento, em média. Compare com o Custo/Page View: se o ARPU for maior, o tráfego se paga. Nome padrão: ARPU / RPV (Revenue per Visitor).',
+    type: 'currency',
+    visible: false,
+    order: 42.8,
+    category: 'funnel'
+  },
+  {
+    id: 'revenue_per_click',
+    label: 'Receita/Clique',
+    description: 'Quanto cada clique no link gerou de faturamento, em média. Compare com o CPC: se a receita por clique for maior, cada clique dá lucro. Nome padrão: EPC (Earnings per Click).',
+    type: 'currency',
+    visible: false,
+    order: 42.9,
+    category: 'funnel'
+  },
+  // Order Bump / Upsell: vêm das vendas recebidas por postback (Greenn/H&W), atribuídas pelo ID da
+  // campanha/conjunto/anúncio nas UTMs — não da Meta. Valores em comissão líquida. Só na aba de
+  // campanhas, conjuntos e anúncios, e só para quem tem as notificações de venda liberadas.
+  {
+    id: 'order_bumps',
+    label: 'Order Bumps',
+    description: 'Quantos order bumps foram vendidos junto com a compra principal, atribuídos a esta linha pelo ID da UTM. Vem da plataforma de vendas (Greenn), não da Meta. Nome padrão: Order Bump.',
+    type: 'number',
+    visible: false,
+    order: 64,
+    category: 'funnel'
+  },
+  {
+    id: 'order_bump_revenue',
+    label: 'Receita Order Bump',
+    description: 'Quanto os order bumps renderam de comissão líquida (já descontadas as taxas da plataforma). Por isso é menor que o valor bruto que a Meta mostra. Nome padrão: Order Bump Revenue.',
+    type: 'currency',
+    visible: false,
+    order: 65,
+    category: 'funnel'
+  },
+  {
+    id: 'order_bump_rate',
+    label: 'Taxa Order Bump',
+    description: 'De cada 100 vendas principais, quantas levaram o order bump. Nome padrão: Order Bump Take Rate.',
+    type: 'percentage',
+    visible: false,
+    order: 66,
+    category: 'funnel'
+  },
+  {
+    id: 'upsells',
+    label: 'Upsells',
+    description: 'Quantos upsells (oferta extra após a compra) foram vendidos, atribuídos a esta linha pelo ID da UTM. Conta só quando a plataforma de vendas marca a venda como upsell (hoje, H&W). Nome padrão: Upsell.',
+    type: 'number',
+    visible: false,
+    order: 67,
+    category: 'funnel'
+  },
+  {
+    id: 'upsell_revenue',
+    label: 'Receita Upsell',
+    description: 'Quanto os upsells renderam de comissão líquida (já descontadas as taxas da plataforma). Nome padrão: Upsell Revenue.',
+    type: 'currency',
+    visible: false,
+    order: 68,
+    category: 'funnel'
+  },
+  {
+    id: 'upsell_rate',
+    label: 'Taxa Upsell',
+    description: 'De cada 100 vendas principais, quantas levaram o upsell. Nome padrão: Upsell Take Rate.',
+    type: 'percentage',
+    visible: false,
+    order: 69,
+    category: 'funnel'
+  },
+  {
     id: 'checkout_to_purchase_rate',
     label: 'Conv. Checkout',
     description: 'De cada 100 pessoas que iniciaram o checkout, quantas compraram. Mede a etapa de pagamento. Nome padrão: Checkout Conversion Rate (IC → Venda).',

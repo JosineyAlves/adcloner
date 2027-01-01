@@ -15,6 +15,8 @@ export interface ExtraMetrics {
   connect_rate: number
   page_conversion_rate: number
   overall_conversion_rate: number
+  arpu: number
+  revenue_per_click: number
   checkout_to_purchase_rate: number
   add_to_cart: number
   cost_per_add_to_cart: number
@@ -50,6 +52,8 @@ export const EMPTY_EXTRA_METRICS: ExtraMetrics = {
   connect_rate: 0,
   page_conversion_rate: 0,
   overall_conversion_rate: 0,
+  arpu: 0,
+  revenue_per_click: 0,
   checkout_to_purchase_rate: 0,
   add_to_cart: 0,
   cost_per_add_to_cart: 0,
@@ -176,6 +180,8 @@ export function computeExtraMetrics(insight: any): ExtraMetrics {
     connect_rate: ratio(lpv, linkClicks, 100),
     page_conversion_rate: ratio(checkouts, lpv, 100),
     overall_conversion_rate: ratio(purchases, lpv, 100),
+    arpu: ratio(purchaseValue, lpv),
+    revenue_per_click: ratio(purchaseValue, linkClicks),
     checkout_to_purchase_rate: ratio(purchases, checkouts, 100),
     add_to_cart: addToCart,
     cost_per_add_to_cart: ratio(spend, addToCart),

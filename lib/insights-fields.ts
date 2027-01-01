@@ -56,6 +56,8 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   connect_rate: ['actions', 'inline_link_clicks'],
   page_conversion_rate: ['actions'],
   overall_conversion_rate: ['actions'],
+  arpu: ['actions', 'action_values'],
+  revenue_per_click: ['action_values', 'inline_link_clicks'],
   checkout_to_purchase_rate: ['actions'],
   add_to_cart: ['actions'],
   cost_per_add_to_cart: ['actions'],
