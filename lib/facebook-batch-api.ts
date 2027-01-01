@@ -550,7 +550,7 @@ export class FacebookBatchAPI {
     return [
       {
         method: 'GET',
-        relative_url: `${accountId}/ads?fields=id,name,adset_id,adset{id,name},campaign_id,campaign{id,name},status,effective_status,created_time,updated_time&limit=2500${dateParam}${filteringParam}`
+        relative_url: `${accountId}/ads?fields=id,name,adset_id,adset{id,name},campaign_id,campaign{id,name},status,effective_status,created_time,updated_time,creative{object_type}&limit=2500${dateParam}${filteringParam}`
       }
     ]
   }

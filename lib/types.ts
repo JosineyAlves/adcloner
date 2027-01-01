@@ -401,6 +401,8 @@ export interface MetaAd extends Partial<ExtraMetrics> {
   // Mesmo valor de `id`, exposto com nome próprio pra poder ser a coluna opcional "ID do Anúncio"
   // (lib/metrics-config.ts) sem tratamento especial na tabela/ordenação.
   ad_id?: string
+  // true = criativo é imagem (não vídeo): as colunas de vídeo mostram "-" em vez de 0 (lib/metric-display.ts).
+  is_image_ad?: boolean
   name: string
   adset_id: string
   adset_name: string

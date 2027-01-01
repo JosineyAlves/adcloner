@@ -522,6 +522,9 @@ export async function GET(request: NextRequest) {
                   const metaAd = {
                     id: ad.id,
                     ad_id: ad.id,
+                    // Imagem = criativo conhecido, que não é VIDEO, e sem nenhuma reprodução de vídeo no período.
+                    // Vídeo com métricas zeradas NÃO entra aqui (continua exibindo 0).
+                    is_image_ad: !!ad.creative?.object_type && ad.creative.object_type !== 'VIDEO' && !(insights.video_play_actions > 0),
                     name: ad.name,
                     adset_id: ad.adset_id || ad.adset?.id || '',
                     adset_name: ad.adset?.name || '',
@@ -607,6 +610,7 @@ export async function GET(request: NextRequest) {
             ads.push({
               id: ad.id,
               ad_id: ad.id,
+              is_image_ad: !!ad.creative?.object_type && ad.creative.object_type !== 'VIDEO',
               name: ad.name,
               adset_id: ad.adset?.id || '',
               adset_name: ad.adset?.name || '',

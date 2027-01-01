@@ -399,6 +399,15 @@ export const ALL_METRICS: MetricConfig[] = [
     category: 'funnel'
   },
   {
+    id: 'overall_conversion_rate',
+    label: 'Conversão Geral',
+    description: 'Dos que carregaram a página, quantos compraram. Visão do funil inteiro (página + checkout). Cálculo: Compras ÷ Page Views.',
+    type: 'percentage',
+    visible: false,
+    order: 42.7,
+    category: 'funnel'
+  },
+  {
     id: 'checkout_to_purchase_rate',
     label: 'Checkout → Compra',
     description: 'Dos que iniciaram o checkout, quantos compraram. Mede o pagamento. Cálculo: Compras ÷ Inícios de checkout.',

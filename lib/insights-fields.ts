@@ -43,18 +43,19 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   // Metricas de funil de video (Hook/Body/CTA) - ver lib/metrics-config.ts. Cada uma so
   // precisa dos campos brutos usados na sua propria formula (as outras metricas dessa lista
   // ja cobrem impressions/clicks/spend via *_ALWAYS_FIELDS).
-  video_hook_rate: ['actions', 'video_play_actions'],
+  video_hook_rate: ['actions'],
   video_hook_retention: ['actions', 'video_play_actions'],
   video_hook_play_rate: ['video_play_actions'],
   video_body_retention: ['video_p75_watched_actions', 'video_play_actions'],
-  video_body_conversion: ['actions', 'video_p75_watched_actions', 'video_play_actions'],
-  video_cta_rate: ['inline_link_clicks', 'video_p75_watched_actions', 'video_play_actions'],
+  video_body_conversion: ['actions', 'video_p75_watched_actions'],
+  video_cta_rate: ['inline_link_clicks', 'video_p75_watched_actions'],
 
   // Métricas derivadas (ver lib/extra-metrics.ts). Custos "por X" são gasto ÷ contagem do evento,
   // então só precisam de `actions` (ou do campo de contagem próprio).
   average_ticket: ['actions', 'action_values'],
   connect_rate: ['actions', 'inline_link_clicks'],
   page_conversion_rate: ['actions'],
+  overall_conversion_rate: ['actions'],
   checkout_to_purchase_rate: ['actions'],
   add_to_cart: ['actions'],
   cost_per_add_to_cart: ['actions'],
@@ -62,13 +63,13 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   cost_per_view_content: ['actions'],
   outbound_clicks: ['outbound_clicks'],
   cost_per_outbound_click: ['outbound_clicks'],
-  video_thruplay: ['video_thruplay_watched_actions', 'video_play_actions'],
-  cost_per_thruplay: ['video_thruplay_watched_actions', 'video_play_actions'],
-  video_hold_rate: ['video_thruplay_watched_actions', 'actions', 'video_play_actions'],
-  video_retention_25: ['video_p25_watched_actions', 'actions', 'video_play_actions'],
-  video_retention_50: ['video_p50_watched_actions', 'actions', 'video_play_actions'],
-  video_retention_75: ['video_p75_watched_actions', 'actions', 'video_play_actions'],
-  video_retention_100: ['video_p100_watched_actions', 'actions', 'video_play_actions'],
+  video_thruplay: ['video_thruplay_watched_actions'],
+  cost_per_thruplay: ['video_thruplay_watched_actions'],
+  video_hold_rate: ['video_thruplay_watched_actions', 'actions'],
+  video_retention_25: ['video_p25_watched_actions', 'actions'],
+  video_retention_50: ['video_p50_watched_actions', 'actions'],
+  video_retention_75: ['video_p75_watched_actions', 'actions'],
+  video_retention_100: ['video_p100_watched_actions', 'actions'],
   // Mensagens: action_types onsite_conversion.messaging_* (separados de compras/Conversões).
   messaging_conversations: ['actions'],
   cost_per_messaging_conversation: ['actions'],
