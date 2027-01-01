@@ -314,7 +314,7 @@ export const ALL_METRICS: MetricConfig[] = [
   // visualizações de vídeo de 3+ segundos) — não existem prontas na API de Insights.
   {
     id: 'video_hook_rate',
-    label: 'Hook',
+    label: 'Hook Rate',
     description: 'Resumo do gancho: de todos que viram o anúncio, quantos ficaram pelo menos 3 segundos. É o Play Rate do Hook × a Retenção do Hook, então não diz se o problema é o visual ou a copy. Cálculo: Reproduções de 3 s ÷ Impressões.',
     type: 'percentage',
     visible: false,
