@@ -54,6 +54,7 @@ export const OPTIONAL_METRIC_FIELD_DEPENDENCIES: Record<string, string[]> = {
   // então só precisam de `actions` (ou do campo de contagem próprio).
   average_ticket: ['actions', 'action_values'],
   connect_rate: ['actions', 'inline_link_clicks'],
+  page_conversion_rate: ['actions'],
   checkout_to_purchase_rate: ['actions'],
   add_to_cart: ['actions'],
   cost_per_add_to_cart: ['actions'],

@@ -132,6 +132,7 @@ export default function AccountsTable({
     // Métricas derivadas (ver lib/extra-metrics.ts): sempre razão entre totais das linhas.
     average_ticket: { numerator: 'conversion_values', denominator: 'conversions' },
     connect_rate: { numerator: 'landing_page_view', denominator: 'inline_link_clicks', multiplier: 100 },
+    page_conversion_rate: { numerator: 'initiate_checkout', denominator: 'landing_page_view', multiplier: 100 },
     checkout_to_purchase_rate: { numerator: 'conversions', denominator: 'initiate_checkout', multiplier: 100 },
     cost_per_add_to_cart: { numerator: 'spend', denominator: 'add_to_cart' },
     cost_per_view_content: { numerator: 'spend', denominator: 'view_content' },

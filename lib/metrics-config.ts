@@ -315,7 +315,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_rate',
     label: 'Hook',
-    description: 'Percentual de impressões que geraram 3 segundos de visualização. Calculado como: Reproduções do vídeo por no mínimo 3 segundos / Impressões.',
+    description: 'Resumo do gancho: de todos que viram o anúncio, quantos ficaram pelo menos 3 segundos. É o Play Rate do Hook × a Retenção do Hook, então não diz se o problema é o visual ou a copy. Cálculo: Reproduções de 3 s ÷ Impressões.',
     type: 'percentage',
     visible: false,
     order: 27,
@@ -383,16 +383,25 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'connect_rate',
     label: 'Connect Rate',
-    description: 'Dos cliques no link, quantos chegaram a carregar a página (Page View). Calculado como: Page Views / Cliques no link. Taxa baixa indica página lenta ou pixel falhando.',
+    description: 'Dos que clicaram no link, quantos carregaram a página. Taxa baixa indica página lenta ou pixel falhando. Cálculo: Page Views ÷ Cliques no link.',
     type: 'percentage',
     visible: false,
     order: 42,
     category: 'funnel'
   },
   {
+    id: 'page_conversion_rate',
+    label: 'Conversão da Página',
+    description: 'Dos que carregaram a página, quantos iniciaram o checkout. Mede a página de vendas e a oferta. Cálculo: Inícios de checkout ÷ Page Views.',
+    type: 'percentage',
+    visible: false,
+    order: 42.5,
+    category: 'funnel'
+  },
+  {
     id: 'checkout_to_purchase_rate',
     label: 'Checkout → Compra',
-    description: 'Dos inícios de checkout, quantos viraram compra. Calculado como: Conversões / Inícios de checkout.',
+    description: 'Dos que iniciaram o checkout, quantos compraram. Mede o pagamento. Cálculo: Compras ÷ Inícios de checkout.',
     type: 'percentage',
     visible: false,
     order: 43,
