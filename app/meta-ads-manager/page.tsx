@@ -1334,9 +1334,9 @@ export default function MetaBusinessPage() {
                   existiam antes. */}
               <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
               {/* No desktop (lg+) as 2 últimas colunas (Data e os botões) têm largura do próprio conteúdo
-                  (`auto`) e Nome/Status/Conta dividem o resto em partes IGUAIS (mesma largura): assim, quando aparece o botão de ações em
+                  (`auto`) e Nome/Status/Conta têm a MESMA largura (no máx. 180px) e o espaço que sobra fica na última coluna, que empurra os botões para a direita: assim, quando aparece o botão de ações em
                   massa (campanha selecionada) os botões não passam por cima do campo Data. */}
-              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 items-end ${activeTab === 'accounts' ? 'lg:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_auto_auto]' : 'lg:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_minmax(130px,1fr)_auto_auto]'}`}>
+              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 items-end ${activeTab === 'accounts' ? 'lg:grid-cols-[repeat(2,minmax(130px,180px))_auto_1fr]' : 'lg:grid-cols-[repeat(3,minmax(130px,180px))_auto_1fr]'}`}>
                 <div className="flex flex-col gap-1">
                   <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
                     Nome da {activeTab === 'campaigns' ? 'Campanha' : activeTab === 'adsets' ? 'Conjunto' : activeTab === 'ads' ? 'Anúncio' : 'Conta'}

@@ -74,6 +74,16 @@
     @apply border-r border-gray-200 dark:border-gray-700;
   }
 
+  /* Linha de total (rodapé): as células são sticky, então ficam de fora da regra acima e a borda não as
+     acompanharia. Usa sombra interna (igual ao traço da coluna Campanha) para a divisória seguir a célula.
+     Cor um pouco mais forte que a do corpo porque o fundo do rodapé é o mesmo cinza da borda do corpo. */
+  .table-col-dividers tfoot td.z-10:not(:last-child) {
+    box-shadow: inset -1px 0 0 0 rgb(209 213 219);
+  }
+  .dark .table-col-dividers tfoot td.z-10:not(:last-child) {
+    box-shadow: inset -1px 0 0 0 rgb(75 85 99);
+  }
+
   /* Linhas alternadas (cor sim, cor não) + destaque ao passar o mouse, nas tabelas do Gerenciador.
      Aplicado nas células (inclusive as fixas/sticky, que têm fundo opaco próprio) para a linha
      inteira ficar da mesma cor. */
