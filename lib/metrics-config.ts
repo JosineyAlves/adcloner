@@ -16,7 +16,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'impressions',
     label: 'Impressões',
-    description: 'Número de vezes que o anúncio foi exibido',
+    description: 'Quantas vezes o anúncio apareceu na tela, contando repetições para a mesma pessoa.',
     type: 'number',
     visible: true,
     order: 1,
@@ -25,7 +25,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'clicks',
     label: 'Cliques (todos)',
-    description: 'Número de cliques no anúncio',
+    description: 'Todos os cliques no anúncio, de qualquer tipo (link, perfil, curtir, expandir etc.). Para os cliques que levam à página, use Cliques no Link.',
     type: 'number',
     visible: false,
     order: 2,
@@ -34,7 +34,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'spend',
     label: 'Gasto',
-    description: 'Valor total gasto no anúncio',
+    description: 'Quanto já foi gasto em anúncios no período.',
     type: 'currency',
     visible: true,
     order: 2,
@@ -45,7 +45,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cpc',
     label: 'CPC (todos)',
-    description: 'Custo por clique',
+    description: 'Quanto custa cada clique no anúncio, de qualquer tipo.',
     type: 'currency',
     visible: false,
     order: 4,
@@ -54,7 +54,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'ctr',
     label: 'CTR (todos)',
-    description: 'Taxa de cliques',
+    description: 'De cada 100 impressões, quantas viraram clique de qualquer tipo.',
     type: 'percentage',
     visible: false,
     order: 5,
@@ -63,7 +63,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cpm',
     label: 'CPM',
-    description: 'Custo por mil impressões',
+    description: 'Quanto você paga a cada mil impressões. Mede o custo de aparecer; sobe quando o público está disputado.',
     type: 'currency',
     visible: true,
     order: 10,
@@ -72,7 +72,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_inline_link_click',
     label: 'CPC (custo por clique no link)',
-    description: 'O custo médio para cada clique no link.',
+    description: 'Quanto custa cada clique no link do anúncio, o que leva à página.',
     type: 'currency',
     visible: true,
     order: 9,
@@ -81,7 +81,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_conversion',
     label: 'Custo por Conversão',
-    description: 'O custo médio para cada conversão.',
+    description: 'Quanto custa cada compra.',
     type: 'currency',
     visible: true,
     order: 4,
@@ -90,7 +90,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_initiate_checkout',
     label: 'Custo por Início de Checkout',
-    description: 'O custo médio para cada início de checkout.',
+    description: 'Quanto custa cada pessoa que chegou ao checkout.',
     type: 'currency',
     visible: true,
     order: 7,
@@ -99,7 +99,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'initiate_checkout',
     label: 'Inícios de Checkout',
-    description: 'Número total de inícios de checkout realizados.',
+    description: 'Quantas pessoas começaram o checkout, ou seja, abriram a página de pagamento.',
     type: 'number',
     visible: true,
     order: 6,
@@ -108,7 +108,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'conversions',
     label: 'Conversões',
-    description: 'Número total de conversões.',
+    description: 'Quantidade de compras atribuídas pela Meta ao anúncio.',
     type: 'number',
     visible: true,
     order: 3,
@@ -117,7 +117,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'conversion_values',
     label: 'Valor das Conversões',
-    description: 'Valor total das conversões.',
+    description: 'Valor total das compras atribuídas pela Meta. É o faturamento do anúncio.',
     type: 'currency',
     visible: true,
     order: 5,
@@ -126,7 +126,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'results',
     label: 'Resultados',
-    description: 'Número total de resultados obtidos.',
+    description: 'Resultado que a Meta conta conforme o objetivo da campanha (compras, leads, mensagens etc.), igual à coluna Resultados do Gerenciador.',
     type: 'number',
     visible: false,
     order: 15,
@@ -135,7 +135,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'profit',
     label: 'Lucro',
-    description: 'Valor das conversões menos o valor gasto (receita − gasto). Calculado no painel, já na moeda de exibição.',
+    description: 'Quanto sobrou depois dos anúncios: o faturamento atribuído pela Meta menos o gasto. Não desconta taxas, impostos nem custo do produto.',
     type: 'currency',
     visible: false,
     order: 26,
@@ -144,7 +144,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'purchase_roas',
     label: 'ROAS de Compra',
-    description: 'Retorno sobre o investimento em anúncios (valor das compras dividido pelo valor gasto).',
+    description: 'Quanto você faturou para cada 1 gasto em anúncios. Acima de 1, o anúncio se pagou; abaixo de 1, deu prejuízo.',
     type: 'number',
     visible: false,
     order: 27,
@@ -153,7 +153,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'landing_page_view',
     label: 'Page View',
-    description: 'Número de vezes que uma pessoa clicou no anúncio e a página de destino carregou com sucesso.',
+    description: 'Pessoas que clicaram no anúncio e esperaram a página carregar por completo. Conta visitas reais, não só cliques.',
     type: 'number',
     visible: false,
     order: 28,
@@ -162,7 +162,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_landing_page_view',
     label: 'Custo/Page View',
-    description: 'O custo médio para cada visualização da página de destino.',
+    description: 'Quanto custa cada visita em que a página carregou.',
     type: 'currency',
     visible: false,
     order: 29,
@@ -173,7 +173,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'reach',
     label: 'Alcance',
-    description: 'Número de pessoas únicas que viram o anúncio',
+    description: 'Quantas pessoas diferentes viram o anúncio.',
     type: 'number',
     visible: false,
     order: 12,
@@ -182,7 +182,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'frequency',
     label: 'Frequência',
-    description: 'Número médio de vezes que cada pessoa viu o anúncio',
+    description: 'Quantas vezes, em média, cada pessoa viu o anúncio. Valores altos indicam público saturado.',
     type: 'number',
     visible: true,
     order: 12,
@@ -191,7 +191,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'unique_clicks',
     label: 'Cliques únicos (todos)',
-    description: 'Número de cliques únicos',
+    description: 'Quantas pessoas diferentes clicaram no anúncio, de qualquer forma. Cada pessoa conta uma vez.',
     type: 'number',
     visible: false,
     order: 14,
@@ -200,7 +200,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'inline_link_clicks',
     label: 'Cliques no Link',
-    description: 'Cliques em links dentro do anúncio',
+    description: 'Cliques no link do anúncio, normalmente o que leva à página de vendas.',
     type: 'number',
     visible: true,
     order: 8,
@@ -209,7 +209,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'unique_ctr',
     label: 'CTR único (todos)',
-    description: 'Taxa de cliques única',
+    description: 'Percentual das pessoas alcançadas que clicaram no anúncio, de qualquer forma.',
     type: 'percentage',
     visible: false,
     order: 16,
@@ -218,7 +218,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'inline_link_click_ctr',
     label: 'CTR (taxa de cliques no link)',
-    description: 'Taxa de cliques no links',
+    description: 'De cada 100 impressões, quantas viraram clique no link. Mede a força do anúncio para levar gente à página.',
     type: 'percentage',
     visible: true,
     order: 11,
@@ -227,7 +227,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'inline_post_engagement',
     label: 'Engajamentos com o post',
-    description: 'Engajamento com post',
+    description: 'Interações com a publicação do anúncio: curtidas, comentários, compartilhamentos e cliques.',
     type: 'number',
     visible: false,
     order: 18,
@@ -236,7 +236,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'unique_inline_link_clicks',
     label: 'Cliques no link únicos',
-    description: 'Cliques únicos em links inline',
+    description: 'Quantas pessoas diferentes clicaram no link do anúncio. Cada pessoa conta uma vez.',
     type: 'number',
     visible: false,
     order: 19,
@@ -245,7 +245,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'unique_inline_link_click_ctr',
     label: 'CTR único (taxa de cliques no link)',
-    description: 'Taxa de cliques única no link',
+    description: 'Percentual das pessoas alcançadas que clicaram no link do anúncio.',
     type: 'percentage',
     visible: false,
     order: 20,
@@ -256,7 +256,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_play_actions',
     label: 'Reproduções de Vídeo',
-    description: 'Ações de reprodução de vídeo',
+    description: 'Vezes que o vídeo começou a ser reproduzido.',
     type: 'number',
     visible: false,
     order: 21,
@@ -265,7 +265,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_p25_watched_actions',
     label: 'Visualizações 25%',
-    description: 'Número de vezes que o vídeo foi reproduzido até 25% do seu comprimento',
+    description: 'Vezes que o vídeo foi assistido até 25% da duração.',
     type: 'number',
     visible: false,
     order: 22,
@@ -274,7 +274,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_p50_watched_actions',
     label: 'Visualizações 50%',
-    description: 'Número de vezes que o vídeo foi reproduzido até 50% do seu comprimento',
+    description: 'Vezes que o vídeo foi assistido até 50% da duração.',
     type: 'number',
     visible: false,
     order: 23,
@@ -283,7 +283,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_p75_watched_actions',
     label: 'Visualizações 75%',
-    description: 'Número de vezes que o vídeo foi reproduzido até 75% do seu comprimento',
+    description: 'Vezes que o vídeo foi assistido até 75% da duração.',
     type: 'number',
     visible: false,
     order: 24,
@@ -292,7 +292,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_p95_watched_actions',
     label: 'Visualizações 95%',
-    description: 'Número de vezes que o vídeo foi reproduzido até 95% do seu comprimento',
+    description: 'Vezes que o vídeo foi assistido até 95% da duração.',
     type: 'number',
     visible: false,
     order: 25,
@@ -301,7 +301,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_p100_watched_actions',
     label: 'Visualizações 100%',
-    description: 'Número de vezes que o vídeo foi reproduzido até 100% do seu comprimento',
+    description: 'Vezes que o vídeo foi assistido até o fim.',
     type: 'number',
     visible: false,
     order: 26,
@@ -315,7 +315,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_rate',
     label: 'Hook Rate',
-    description: 'De cada 100 vezes que o anúncio apareceu, quantas o vídeo passou de 3 segundos. Mede o gancho; também chamado de thumbstop ratio. Cálculo: Reproduções de 3 s ÷ Impressões.',
+    description: 'De cada 100 vezes que o anúncio apareceu, quantas o vídeo passou de 3 segundos. Mede o gancho; também chamado de thumbstop ratio.',
     type: 'percentage',
     visible: false,
     order: 27,
@@ -324,7 +324,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_retention',
     label: 'Retenção do Hook',
-    description: 'Dos que deram play, quantos ficaram pelo menos 3 segundos. Mede a copy do gancho. Cálculo: Reproduções de 3 s ÷ Reproduções de vídeo.',
+    description: 'Dos que deram play, quantos ficaram pelo menos 3 segundos. Mede a copy do gancho.',
     type: 'percentage',
     visible: false,
     order: 28,
@@ -333,7 +333,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hook_play_rate',
     label: 'Play Rate do Hook',
-    description: 'Dos que viram o anúncio, quantos deram play no vídeo. Mede o visual dos primeiros segundos. Cálculo: Reproduções de vídeo ÷ Impressões.',
+    description: 'Dos que viram o anúncio, quantos deram play no vídeo. Mede o visual dos primeiros segundos.',
     type: 'percentage',
     visible: false,
     order: 29,
@@ -342,7 +342,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_body_retention',
     label: 'Retenção do Body',
-    description: 'Dos que deram play, quantos chegaram a 75% do vídeo. Mede formato, edição e condução. Cálculo: Reproduções de 75% ÷ Reproduções de vídeo.',
+    description: 'Dos que deram play, quantos chegaram a 75% do vídeo. Mede formato, edição e condução.',
     type: 'percentage',
     visible: false,
     order: 30,
@@ -351,7 +351,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_body_conversion',
     label: 'Conversão do Body',
-    description: 'Dos que chegaram a 75% do vídeo, quantos compraram. Mede a copy do corpo. Cálculo: Compras ÷ Reproduções de 75%.',
+    description: 'Dos que chegaram a 75% do vídeo, quantos compraram. Mede a copy do corpo do vídeo.',
     type: 'percentage',
     visible: false,
     order: 31,
@@ -360,7 +360,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_cta_rate',
     label: 'CTA',
-    description: 'Dos que chegaram a 75% do vídeo, quantos clicaram no link. Mede a chamada para ação; pode passar de 100%, pois há cliques antes dos 75%. Cálculo: Cliques no link ÷ Reproduções de 75%.',
+    description: 'Dos que chegaram a 75% do vídeo, quantos clicaram no link. Mede a chamada para ação; pode passar de 100%, pois há cliques antes dos 75%.',
     type: 'percentage',
     visible: false,
     order: 32,
@@ -374,7 +374,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'average_ticket',
     label: 'Ticket Médio',
-    description: 'Valor médio de cada compra atribuída pela Meta. Calculado como: Valor das Conversões / Conversões.',
+    description: 'Valor médio de cada compra atribuída pela Meta.',
     type: 'currency',
     visible: false,
     order: 41,
@@ -383,7 +383,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'connect_rate',
     label: 'Connect Rate',
-    description: 'Dos que clicaram no link, quantos carregaram a página. Taxa baixa indica página lenta ou pixel falhando. Cálculo: Page Views ÷ Cliques no link.',
+    description: 'Dos que clicaram no link, quantos carregaram a página. Taxa baixa indica página lenta ou pixel falhando.',
     type: 'percentage',
     visible: false,
     order: 42,
@@ -392,7 +392,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'page_conversion_rate',
     label: 'Conversão da Página',
-    description: 'Dos que carregaram a página, quantos iniciaram o checkout. Mede a página de vendas e a oferta. Cálculo: Inícios de checkout ÷ Page Views.',
+    description: 'Dos que carregaram a página, quantos iniciaram o checkout. Mede a página de vendas e a oferta.',
     type: 'percentage',
     visible: false,
     order: 42.5,
@@ -401,7 +401,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'overall_conversion_rate',
     label: 'Conversão Geral',
-    description: 'Dos que carregaram a página, quantos compraram. Visão do funil inteiro (página + checkout). Cálculo: Compras ÷ Page Views.',
+    description: 'Dos que carregaram a página, quantos compraram. Visão do funil inteiro, página e checkout juntos.',
     type: 'percentage',
     visible: false,
     order: 42.7,
@@ -410,7 +410,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'checkout_to_purchase_rate',
     label: 'Checkout → Compra',
-    description: 'Dos que iniciaram o checkout, quantos compraram. Mede o pagamento. Cálculo: Compras ÷ Inícios de checkout.',
+    description: 'Dos que iniciaram o checkout, quantos compraram. Mede a etapa de pagamento.',
     type: 'percentage',
     visible: false,
     order: 43,
@@ -419,7 +419,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'add_to_cart',
     label: 'Adições ao Carrinho',
-    description: 'Eventos de adição ao carrinho (AddToCart do pixel). Só aparece se o seu site dispara esse evento.',
+    description: 'Vezes que alguém adicionou um produto ao carrinho. Só aparece se o seu site envia esse evento (AddToCart).',
     type: 'number',
     visible: false,
     order: 44,
@@ -428,7 +428,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_add_to_cart',
     label: 'Custo por Adição ao Carrinho',
-    description: 'Gasto / Adições ao carrinho.',
+    description: 'Quanto custa cada adição ao carrinho.',
     type: 'currency',
     visible: false,
     order: 45,
@@ -437,7 +437,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'view_content',
     label: 'Visualizações de Conteúdo',
-    description: 'Eventos de visualização de conteúdo (ViewContent do pixel). Só aparece se o seu site dispara esse evento.',
+    description: 'Vezes que alguém viu a página de um produto ou conteúdo. Só aparece se o seu site envia esse evento (ViewContent).',
     type: 'number',
     visible: false,
     order: 46,
@@ -446,7 +446,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_view_content',
     label: 'Custo por Visualização de Conteúdo',
-    description: 'Gasto / Visualizações de conteúdo.',
+    description: 'Quanto custa cada visualização de conteúdo.',
     type: 'currency',
     visible: false,
     order: 47,
@@ -455,7 +455,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'outbound_clicks',
     label: 'Cliques de Saída',
-    description: 'Cliques em links que levam para fora da Meta (ex.: sua página de vendas).',
+    description: 'Cliques em links que levam para fora da Meta, como a sua página de vendas.',
     type: 'number',
     visible: false,
     order: 48,
@@ -464,7 +464,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_outbound_click',
     label: 'Custo por Clique de Saída',
-    description: 'Gasto / Cliques de saída.',
+    description: 'Quanto custa cada clique de saída.',
     type: 'currency',
     visible: false,
     order: 49,
@@ -473,7 +473,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_thruplay',
     label: 'ThruPlays',
-    description: 'Vezes que o vídeo foi reproduzido até o fim ou por pelo menos 15 segundos.',
+    description: 'Vezes que o vídeo foi assistido por pelo menos 15 segundos ou até o fim, quando tem menos de 15 segundos.',
     type: 'number',
     visible: false,
     order: 50,
@@ -482,7 +482,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_thruplay',
     label: 'Custo por ThruPlay',
-    description: 'Gasto / ThruPlays.',
+    description: 'Quanto custa cada ThruPlay.',
     type: 'currency',
     visible: false,
     order: 51,
@@ -491,7 +491,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_hold_rate',
     label: 'Hold Rate',
-    description: 'Entre quem passou dos 3 segundos (hook), quantos seguraram até 15 s ou o fim. Calculado como: ThruPlays / Reproduções de 3 segundos.',
+    description: 'De quem passou dos 3 segundos, quantos assistiram 15 segundos ou até o fim. Mede se o vídeo segura.',
     type: 'percentage',
     visible: false,
     order: 52,
@@ -500,7 +500,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_retention_25',
     label: 'Retenção 25% (pós-hook)',
-    description: 'Entre quem passou dos 3 segundos, quantos chegaram a 25% do vídeo. Calculado como: Reproduções de 25% / Reproduções de 3 segundos.',
+    description: 'De quem passou dos 3 segundos, quantos chegaram a 25% do vídeo.',
     type: 'percentage',
     visible: false,
     order: 53,
@@ -509,7 +509,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_retention_50',
     label: 'Retenção 50% (pós-hook)',
-    description: 'Entre quem passou dos 3 segundos, quantos chegaram a 50% do vídeo. Calculado como: Reproduções de 50% / Reproduções de 3 segundos.',
+    description: 'De quem passou dos 3 segundos, quantos chegaram a 50% do vídeo.',
     type: 'percentage',
     visible: false,
     order: 54,
@@ -518,7 +518,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_retention_75',
     label: 'Retenção 75% (pós-hook)',
-    description: 'Entre quem passou dos 3 segundos, quantos chegaram a 75% do vídeo. Calculado como: Reproduções de 75% / Reproduções de 3 segundos. (A coluna "Retenção do Body" usa Reproduções de vídeo como base, por isso o valor é menor.)',
+    description: 'De quem passou dos 3 segundos, quantos chegaram a 75% do vídeo. Difere da Retenção do Body, que conta a partir de quem deu play.',
     type: 'percentage',
     visible: false,
     order: 55,
@@ -527,7 +527,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'video_retention_100',
     label: 'Retenção 100% (pós-hook)',
-    description: 'Entre quem passou dos 3 segundos, quantos assistiram o vídeo inteiro. Calculado como: Reproduções de 100% / Reproduções de 3 segundos.',
+    description: 'De quem passou dos 3 segundos, quantos assistiram o vídeo até o fim.',
     type: 'percentage',
     visible: false,
     order: 56,
@@ -536,7 +536,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'messaging_conversations',
     label: 'Conversas Iniciadas',
-    description: 'Conversas por mensagem iniciadas (janela de 7 dias). Evento próprio de mensagens: não entra em Conversões, Lucro nem ROAS.',
+    description: 'Conversas por mensagem iniciadas a partir do anúncio (janela de 7 dias). Não entra em Conversões, Lucro nem ROAS.',
     type: 'number',
     visible: false,
     order: 57,
@@ -545,7 +545,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_messaging_conversation',
     label: 'Custo por Conversa Iniciada',
-    description: 'Gasto / Conversas iniciadas.',
+    description: 'Quanto custa cada conversa iniciada.',
     type: 'currency',
     visible: false,
     order: 58,
@@ -554,7 +554,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'messaging_new_contacts',
     label: 'Novos Contatos (Mensagens)',
-    description: 'Pessoas que mandaram a primeira mensagem (novo contato). Evento próprio de mensagens: não entra em Conversões.',
+    description: 'Pessoas que mandaram a primeira mensagem, ou seja, contatos novos. Não entra em Conversões.',
     type: 'number',
     visible: false,
     order: 59,
@@ -563,7 +563,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'cost_per_messaging_new_contact',
     label: 'Custo por Novo Contato',
-    description: 'Gasto / Novos contatos de mensagens.',
+    description: 'Quanto custa cada novo contato por mensagem.',
     type: 'currency',
     visible: false,
     order: 60,
@@ -572,7 +572,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'quality_ranking',
     label: 'Ranking de Qualidade',
-    description: 'Qualidade percebida do anúncio frente aos concorrentes do mesmo público (da Meta). Só existe em Conjuntos e Anúncios.',
+    description: 'Como a Meta avalia a qualidade do anúncio frente a outros que disputam o mesmo público. Só em Conjuntos e Anúncios.',
     type: 'text',
     visible: false,
     order: 61,
@@ -581,7 +581,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'engagement_rate_ranking',
     label: 'Ranking de Engajamento',
-    description: 'Taxa de engajamento esperada frente aos concorrentes do mesmo público (da Meta). Só existe em Conjuntos e Anúncios.',
+    description: 'Como a Meta avalia o engajamento esperado do anúncio frente a outros que disputam o mesmo público. Só em Conjuntos e Anúncios.',
     type: 'text',
     visible: false,
     order: 62,
@@ -590,7 +590,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'conversion_rate_ranking',
     label: 'Ranking de Conversão',
-    description: 'Taxa de conversão esperada frente aos concorrentes do mesmo público, para o mesmo objetivo (da Meta). Só existe em Conjuntos e Anúncios.',
+    description: 'Como a Meta avalia a taxa de conversão esperada do anúncio frente a outros com o mesmo objetivo e público. Só em Conjuntos e Anúncios.',
     type: 'text',
     visible: false,
     order: 63,
@@ -607,7 +607,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'bid_amount',
     label: 'Limite de Lance',
-    description: 'Limite de lance editável do conjunto (lance manual — Cost Cap/Bid Cap). Automático/ROAS mínimo não são editáveis.',
+    description: 'Limite de lance do conjunto, editável quando o lance é manual (Cost Cap ou Bid Cap). Lance automático não é editável.',
     type: 'currency',
     visible: false,
     order: 33,
@@ -623,7 +623,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'last_updates',
     label: 'Última Atualização',
-    description: 'Última mudança de orçamento ou lance com gasto, lucro, vendas e ROAS do dia naquele momento. Só registra alterações feitas pelo vmetrics. Só Campanhas e Conjuntos.',
+    description: 'Última mudança de orçamento ou lance feita pelo vmetrics, com gasto, lucro, vendas e ROAS do dia naquele momento. Só em Campanhas e Conjuntos.',
     type: 'text',
     visible: false,
     order: 34,
@@ -640,7 +640,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'campaign_id',
     label: 'ID da Campanha',
-    description: 'Identificador numérico da campanha na Meta — útil pra cruzar com relatórios externos ou outras ferramentas.',
+    description: 'Identificador da campanha na Meta. Útil para cruzar com outras ferramentas.',
     type: 'text',
     visible: false,
     order: 34,
@@ -651,7 +651,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'ad_id',
     label: 'ID do Anúncio',
-    description: 'Identificador numérico do anúncio na Meta — útil pra identificar as métricas de cada anúncio e cruzar com relatórios externos ou outras ferramentas.',
+    description: 'Identificador do anúncio na Meta. Útil para cruzar com outras ferramentas.',
     type: 'text',
     visible: false,
     order: 35,
@@ -662,7 +662,7 @@ export const ALL_METRICS: MetricConfig[] = [
   {
     id: 'adset_id',
     label: 'ID do Conjunto',
-    description: 'Identificador numérico do conjunto de anúncios na Meta — útil pra identificar as métricas de cada conjunto e cruzar com relatórios externos ou outras ferramentas.',
+    description: 'Identificador do conjunto de anúncios na Meta. Útil para cruzar com outras ferramentas.',
     type: 'text',
     visible: false,
     order: 36,
