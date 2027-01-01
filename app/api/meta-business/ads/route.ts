@@ -456,7 +456,9 @@ export async function GET(request: NextRequest) {
                       // Ver comentário equivalente em app/api/meta-business/campaigns/route.ts —
                       // fallback pro action_type de compra em vez de somar `actions`/`action_values`
                       // inteiros (que misturava initiate_checkout etc. no "Valor das Conversões").
-                      conversions: processConversionsMetric(insight.conversions) || extractActionTypeValue(insight.actions, 'purchase'),
+                      // Compras = actions omni_purchase (mesma métrica do Gerenciador). O campo `conversions` da API
+                      // só traz parte dos eventos (atribuição/pixel) e podia vir menor que "Compras"/"Resultados".
+                      conversions: extractActionTypeValue(insight.actions, 'purchase') || processConversionsMetric(insight.conversions),
                       conversion_values: processConversionValuesMetric(insight.conversion_values) || extractActionTypeValue(insight.action_values, 'purchase'),
                       results: processResultsMetric(insight.results),
                       
