@@ -159,8 +159,8 @@ export async function GET(request: NextRequest) {
         const converted = convertDateHour(row.date_start, hour, fromTz, BRAZIL_TIMEZONE)
         const key = `${converted.date}|${converted.hour}`
         const spend = parseFloat(row.spend || '0')
-        const conversions = sumActionStats(row.conversions) || extractPurchaseValue(row.actions)
-        const conversionValues = sumActionStats(row.conversion_values) || extractPurchaseValue(row.action_values)
+        const conversions = extractPurchaseValue(row.actions) // só compras: o campo `conversions` da Meta traz eventos de contato
+        const conversionValues = extractPurchaseValue(row.action_values)
         const checkouts = extractActionValue(row.actions, CHECKOUT_ACTION_TYPES)
         const existing = merged.get(key)
         if (existing) {

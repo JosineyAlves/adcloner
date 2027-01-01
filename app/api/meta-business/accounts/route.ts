@@ -232,7 +232,7 @@ export async function GET(request: NextRequest) {
         // mesmo raciocínio em app/api/meta-business/campaigns/route.ts.
         // Compras (omni_purchase); `conversions` da API traz eventos de contato, não compras.
         conversions: extractAccountActionTypeValue(insights.actions, 'purchase'),
-        conversion_values: sumActionStats(insights.conversion_values) || extractAccountActionTypeValue(insights.action_values, 'purchase'),
+        conversion_values: extractAccountActionTypeValue(insights.action_values, 'purchase'),
         conversion_rate_ranking: parseFloat(insights.conversion_rate_ranking || '0'),
         quality_ranking: parseFloat(insights.quality_ranking || '0'),
         engagement_rate_ranking: parseFloat(insights.engagement_rate_ranking || '0'),

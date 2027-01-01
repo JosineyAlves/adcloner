@@ -63,8 +63,8 @@ export function startMetricsCapture(entityId: string, accessToken: string): Prom
       // Sem linha = nada gasto hoje (a Meta só devolve insights de quem entregou).
       if (!row) return { spend: 0, revenue: 0, sales: 0 }
       const spend = parseFloat(row.spend || '0') || 0
-      const sales = sumList(row.conversions, (v) => parseInt(v, 10)) || Math.round(purchaseValue(row.actions))
-      const revenue = sumList(row.conversion_values, parseFloat) || purchaseValue(row.action_values)
+      const sales = Math.round(purchaseValue(row.actions)) // só compras (o campo `conversions` da Meta traz eventos de contato)
+      const revenue = purchaseValue(row.action_values)
       return { spend, revenue, sales }
     } catch (error) {
       console.error('[change-snapshots] falha ao consultar insights:', error)

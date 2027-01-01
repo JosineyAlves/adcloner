@@ -458,7 +458,7 @@ export async function GET(request: NextRequest) {
                       // da API lista eventos de conversão/contato (ex.: contact_website + contact_total = 1 evento
                       // contado 2x) e não é compra; por isso não é usado como contagem nem como fallback.
                       conversions: extractActionTypeValue(insight.actions, 'purchase'),
-                  conversion_values: processConversionValuesMetric(insight.conversion_values) || extractActionTypeValue(insight.action_values, 'purchase'),
+                  conversion_values: extractActionTypeValue(insight.action_values, 'purchase'), // valor das compras (omni_purchase); `conversion_values` da API mistura eventos de contato/custom
                   results: processResultsMetric(insight.results),
                   
                   // Métricas de engajamento (disponíveis em todos os níveis)

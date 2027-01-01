@@ -126,9 +126,14 @@ export default function AdsTable({
     video_cta_rate: { numerator: 'inline_link_clicks', denominator: 'video_p75_watched_actions', multiplier: 100 }
   }
 
+  const NON_ADDITIVE_METRICS = new Set(['reach', 'frequency', 'unique_clicks', 'unique_ctr', 'unique_inline_link_clicks', 'unique_inline_link_click_ctr'])
   const metricTotals = visibleMetrics.map((metric) => {
     // Campos de texto (ex.: ID da Campanha) não têm soma/média com leitura útil.
     if (metric.type === 'text') return null
+    // Alcance/frequência e métricas de pessoas únicas não são aditivas: a soma das linhas conta a mesma
+    // pessoa várias vezes (ex.: alcance 64.981 nas linhas x 43.058 reais na Meta). Com mais de uma linha
+    // o total fica em "-"; com uma linha só o valor da própria linha é exato.
+    if (NON_ADDITIVE_METRICS.has(metric.id) && ads.length > 1) return null
     const ratio = RATIO_METRICS[metric.id]
     if (ratio) {
       let totalNumerator = 0

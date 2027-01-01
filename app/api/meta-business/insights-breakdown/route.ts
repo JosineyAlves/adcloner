@@ -58,8 +58,8 @@ function extractRowMetrics(row: any) {
     spend: parseFloat(row.spend || '0'),
     impressions: parseInt(row.impressions || '0'),
     clicks: parseInt(row.clicks || '0'),
-    conversions: sumActionStats(row.conversions) || extractPurchaseValue(row.actions),
-    conversionValues: sumActionStats(row.conversion_values) || extractPurchaseValue(row.action_values)
+    conversions: extractPurchaseValue(row.actions), // só compras (o campo `conversions` da Meta traz eventos de contato)
+    conversionValues: extractPurchaseValue(row.action_values)
   }
 }
 
