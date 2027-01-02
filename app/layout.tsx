@@ -48,8 +48,8 @@ export default function RootLayout({
         <ThemeSync />
         <AppProvider>
           {/* Estado do drawer mobile da Sidebar (ver contexts/SidebarContext.tsx) — precisa
-              envolver toda a árvore porque Sidebar e PageHeader são componentes irmãos,
-              renderizados independentemente em cada página (não há layout aninhado por rota). */}
+              envolver toda a árvore porque Sidebar (em app/(app)/layout.tsx) e PageHeader
+              (dentro de cada página) são componentes irmãos/primos na árvore. */}
           <CurrencyProvider>
           <SidebarProvider>
             <FacebookSDK />

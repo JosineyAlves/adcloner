@@ -20,7 +20,6 @@ import AccountsIcon from '@/components/meta-business/icons/AccountsIcon'
 import CampaignsIcon from '@/components/meta-business/icons/CampaignsIcon'
 import AdSetsIcon from '@/components/meta-business/icons/AdSetsIcon'
 import AdsIcon from '@/components/meta-business/icons/AdsIcon'
-import Sidebar from '@/components/layout/Sidebar'
 import PageHeader from '@/components/layout/PageHeader'
 import DateSelector, { DateRange } from '@/components/dashboard/DateSelector'
 import Select from '@/components/ui/Select'
@@ -1287,23 +1286,17 @@ export default function MetaBusinessPage() {
   // (indicado pelo ícone de "Atualizar" girando via isRefreshing).
   if (accountsLoading && !hasLoadedOnce) {
     return (
-      <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-        <Sidebar />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <RefreshCw className="w-8 h-8 animate-spin text-brand-600 mx-auto mb-4" />
             <p className="text-gray-600 dark:text-gray-400">Carregando Meta Business...</p>
           </div>
         </div>
-      </div>
     )
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-      
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <>
         {/* main mantém overflow-y-auto como rede de segurança (ex.: filtros quebrando em várias
             linhas numa tela estreita), mas em telas normais quem preenche o espaço é o card de
             abas/tabela logo abaixo (flex-1 min-h-0) — a tabela se adapta à altura real da
@@ -1638,7 +1631,6 @@ export default function MetaBusinessPage() {
             </div>
           </motion.div>
         </main>
-      </div>
       <CampaignActivationsModal
         open={activationsOpen}
         onClose={() => setActivationsOpen(false)}
@@ -1646,6 +1638,6 @@ export default function MetaBusinessPage() {
           .filter(c => selectedCampaigns.has(c.id))
           .map(c => ({ id: c.id, name: c.name, account_id: c.account_id }))}
       />
-    </div>
+    </>
   )
 }

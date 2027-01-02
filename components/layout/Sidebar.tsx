@@ -49,18 +49,12 @@ const notificationsItem = { name: 'Notificações', href: '/notificacoes', icon:
 
 const COLLAPSE_STORAGE_KEY = 'vmetrics:sidebar-collapsed'
 
-// A Sidebar é desmontada e remontada a cada troca de página (cada página renderiza a sua). Este valor
-// em memória sobrevive a essas remontagens: o primeiro render da nova página já nasce com o estado
-// certo (recolhida/expandida) em vez de nascer expandida e só depois recolher. Começa nulo no
-// carregamento da página (o servidor não sabe a preferência; o primeiro render precisa bater com o HTML).
-let collapsedMemo: boolean | null = null
-
 // No servidor não existe layout effect (geraria aviso): lá usa o useEffect normal.
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export default function Sidebar() {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState<boolean>(() => collapsedMemo ?? false)
+  const [collapsed, setCollapsed] = useState(false)
   const [hydrated, setHydrated] = useState(false)
   const { mobileOpen, closeMobile } = useSidebar()
   useSalesNotifyAccess()
@@ -68,11 +62,12 @@ export default function Sidebar() {
   const navigation = [...baseNavigation, notificationsItem]
 
   // Lê a preferência salva só no client (evita mismatch de hidratação do Next). Layout effect: roda antes
-  // da primeira pintura, então a sidebar recolhida não aparece expandida por um instante.
+  // da primeira pintura, então ao abrir/recarregar a página a sidebar recolhida não aparece expandida por
+  // um instante. (Ao navegar entre telas não há mais esse problema: a Sidebar mora em app/(app)/layout.tsx
+  // e não é remontada.)
   useIsoLayoutEffect(() => {
     try {
       const saved = window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1'
-      collapsedMemo = saved
       setCollapsed(saved)
     } catch {
       // localStorage indisponível (ex.: modo privado) — segue expandida por padrão.
@@ -96,11 +91,9 @@ export default function Sidebar() {
   // vem do auth.users do Supabase (sem tabela própria: usa user_metadata.full_name, o mesmo
   // campo que a página de perfil atualiza via supabase.auth.updateUser).
   //
-  // Hidratado a partir do cache local (não de `null`): sem layout compartilhado por rota, a
-  // Sidebar inteira é desmontada e remontada a cada navegação entre páginas — sem isso, esse
-  // link sumia por um instante a cada troca de aba (o fetch no Supabase Auth é assíncrono, então
-  // toda remontagem passava por um frame com `account` nulo antes de reaparecer). Com o cache, o
-  // primeiro render já mostra o último nome conhecido; a busca abaixo só atualiza a tela (e o
+  // Hidratado a partir do cache local (não de `null`): no primeiro carregamento da página o fetch no
+  // Supabase Auth é assíncrono, então sem o cache esse link ficaria ausente por um instante. Com o
+  // cache, o primeiro render já mostra o último nome conhecido; a busca abaixo só atualiza a tela (e o
   // cache) se algo tiver mudado de verdade.
   const [account, setAccount] = useState<{ name: string; email: string } | null>(() => {
     const cached = readLocalCache<{ name: string; email: string }>(LOCAL_CACHE_KEYS.sidebarAccount)
@@ -125,7 +118,6 @@ export default function Sidebar() {
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev
-      collapsedMemo = next
       try {
         window.localStorage.setItem(COLLAPSE_STORAGE_KEY, next ? '1' : '0')
       } catch {

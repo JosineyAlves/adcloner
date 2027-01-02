@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Bell, BellOff, Copy, Loader2, RefreshCw, Send, Plug } from 'lucide-react'
 import toast from 'react-hot-toast'
-import Sidebar from '@/components/layout/Sidebar'
 import PageHeader from '@/components/layout/PageHeader'
 import { BRAZIL_TIMEZONE } from '@/lib/timezone'
 
@@ -223,9 +222,7 @@ export default function NotificacoesPage() {
     'inline-flex items-center gap-2 rounded-ds-md px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50'
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <>
         <main className="flex-1 overflow-y-auto pt-3 px-4 md:px-6 pb-6">
           <div className="space-y-4 max-w-4xl">
             <PageHeader title="Notificações" />
@@ -383,7 +380,6 @@ export default function NotificacoesPage() {
             )}
           </div>
         </main>
-      </div>
-    </div>
+    </>
   )
 }

@@ -5,7 +5,6 @@ import { useParams } from 'next/navigation'
 import { Loader2, Building2, Search, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '@/contexts/AppContext'
-import Sidebar from '@/components/layout/Sidebar'
 import PageHeader from '@/components/layout/PageHeader'
 import ToggleSwitch from '@/components/ui/ToggleSwitch'
 import { motion } from 'framer-motion'
@@ -166,10 +165,7 @@ export default function BusinessAccountsPage() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <>
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -295,7 +291,6 @@ export default function BusinessAccountsPage() {
           )}
           </motion.div>
         </main>
-      </div>
-    </div>
+    </>
   )
 }

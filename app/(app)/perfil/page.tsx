@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, Mail, User as UserIcon, Lock, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
-import Sidebar from '@/components/layout/Sidebar'
 import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { getInitials } from '@/lib/utils'
@@ -103,20 +102,14 @@ export default function PerfilPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-        <Sidebar />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
         </div>
-      </div>
     )
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <>
         <main className="flex-1 overflow-y-auto pt-3 px-4 md:px-6 pb-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -256,7 +249,6 @@ export default function PerfilPage() {
             </div>
           </motion.div>
         </main>
-      </div>
-    </div>
+    </>
   )
 }

@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { RefreshCw } from 'lucide-react'
-import Sidebar from '@/components/layout/Sidebar'
 import PageHeader from '@/components/layout/PageHeader'
 import StatsCard from '@/components/dashboard/StatsCard'
 import DateSelector, { DateRange } from '@/components/dashboard/DateSelector'
@@ -573,23 +572,17 @@ export default function DashboardPage() {
 
   if (accountsLoading) {
     return (
-      <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-        <Sidebar />
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <RefreshCw className="w-8 h-8 animate-spin text-brand-600 mx-auto mb-4" />
             <p className="text-gray-600 dark:text-gray-400">Carregando dashboard...</p>
           </div>
         </div>
-      </div>
     )
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <>
         <main className="flex-1 overflow-y-auto pt-3 px-4 md:px-6 pb-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -932,7 +925,6 @@ export default function DashboardPage() {
             </section>
           </motion.div>
         </main>
-      </div>
-    </div>
+    </>
   )
 }

@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Loader2, Building2, Plus, ChevronRight, Search, Facebook } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '@/contexts/AppContext'
-import Sidebar from '@/components/layout/Sidebar'
 import PageHeader from '@/components/layout/PageHeader'
 import ToggleSwitch from '@/components/ui/ToggleSwitch'
 import ConnectFacebookModal from '@/components/accounts/ConnectFacebookModal'
@@ -212,10 +211,7 @@ export default function ConnectionBusinessesPage() {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
-      <Sidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <>
         <main className="flex-1 overflow-y-auto pt-3 px-4 md:px-6 pb-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -493,7 +489,6 @@ export default function ConnectionBusinessesPage() {
             setTimeout(loadData, 3000)
           }}
         />
-      </div>
-    </div>
+    </>
   )
 }
