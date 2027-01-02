@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -49,23 +49,40 @@ const notificationsItem = { name: 'Notificações', href: '/notificacoes', icon:
 
 const COLLAPSE_STORAGE_KEY = 'vmetrics:sidebar-collapsed'
 
+// A Sidebar é desmontada e remontada a cada troca de página (cada página renderiza a sua). Este valor
+// em memória sobrevive a essas remontagens: o primeiro render da nova página já nasce com o estado
+// certo (recolhida/expandida) em vez de nascer expandida e só depois recolher. Começa nulo no
+// carregamento da página (o servidor não sabe a preferência; o primeiro render precisa bater com o HTML).
+let collapsedMemo: boolean | null = null
+
+// No servidor não existe layout effect (geraria aviso): lá usa o useEffect normal.
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
 export default function Sidebar() {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState<boolean>(() => collapsedMemo ?? false)
   const [hydrated, setHydrated] = useState(false)
   const { mobileOpen, closeMobile } = useSidebar()
   useSalesNotifyAccess()
   // Notificações sempre é desenhado; o CSS o esconde de quem não tem acesso (globals.css).
   const navigation = [...baseNavigation, notificationsItem]
 
-  // Lê a preferência salva só no client (evita mismatch de hidratação do Next).
-  useEffect(() => {
+  // Lê a preferência salva só no client (evita mismatch de hidratação do Next). Layout effect: roda antes
+  // da primeira pintura, então a sidebar recolhida não aparece expandida por um instante.
+  useIsoLayoutEffect(() => {
     try {
-      setCollapsed(window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1')
+      const saved = window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1'
+      collapsedMemo = saved
+      setCollapsed(saved)
     } catch {
       // localStorage indisponível (ex.: modo privado) — segue expandida por padrão.
     }
-    setHydrated(true)
+  }, [])
+
+  // A animação de largura (0,2 s) só liga depois desse primeiro ajuste, senão ele também "deslizaria".
+  useEffect(() => {
+    const t = setTimeout(() => setHydrated(true), 100)
+    return () => clearTimeout(t)
   }, [])
 
   // Fecha o drawer mobile automaticamente ao trocar de rota — evita ter que fechar manualmente
@@ -108,6 +125,7 @@ export default function Sidebar() {
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev
+      collapsedMemo = next
       try {
         window.localStorage.setItem(COLLAPSE_STORAGE_KEY, next ? '1' : '0')
       } catch {
