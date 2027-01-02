@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/contexts/AppContext'
 import {
   DisplayCurrency,
@@ -38,6 +38,9 @@ interface CurrencySettings {
   manualRate: number | null
   adjustPct: number
 }
+
+// No servidor não existe layout effect (geraria aviso): lá usa o useEffect normal.
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const STORAGE_KEY = 'vmetrics:currency-settings:v1'
 const DEFAULT_SETTINGS: CurrencySettings = { displayCurrency: 'USD', rateMode: 'auto', manualRate: null, adjustPct: 0 }
@@ -94,7 +97,10 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [ratesLoading, setRatesLoading] = useState(false)
 
   // Lê do localStorage só no cliente, depois da hidratação (evita divergência servidor/cliente).
-  useEffect(() => {
+  // useLayoutEffect (e não useEffect): roda ANTES do navegador pintar a tela, então a moeda salva (ex.: BRL)
+  // já vale no primeiro quadro — com useEffect os valores apareciam um instante em USD (padrão) e só depois
+  // "pulavam" para BRL. No servidor não há layout effect, então cai no useEffect para não gerar aviso.
+  useIsoLayoutEffect(() => {
     setSettings(loadSettings())
     setHydrated(true)
   }, [])
