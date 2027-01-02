@@ -57,3 +57,45 @@ export async function saveColumnPreferences(
 
   if (error) throw new Error(`Falha ao salvar preferências de colunas: ${error.message}`)
 }
+
+/**
+ * Configurações simples do usuário (objeto JSON) — ex.: moeda de exibição.
+ *
+ * Reaproveita a tabela `column_preferences` (coluna jsonb `metric_ids` aceita qualquer JSON) com um
+ * `view_key` prefixado por "setting:", para não exigir uma tabela nova. As leituras de colunas
+ * (getColumnPreferences) só aceitam listas, então nunca confundem uma configuração com colunas.
+ */
+const SETTING_PREFIX = 'setting:'
+
+export async function getUserSetting(userId: string, key: string): Promise<Record<string, unknown> | null> {
+  const supabase = getSupabaseAdmin()
+
+  const { data, error } = await supabase
+    .from('column_preferences')
+    .select('metric_ids')
+    .eq('user_id', userId)
+    .eq('view_key', SETTING_PREFIX + key)
+    .maybeSingle()
+
+  if (error) throw new Error(`Falha ao buscar configuração: ${error.message}`)
+  const value = data?.metric_ids
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+export async function saveUserSetting(userId: string, key: string, value: Record<string, unknown>): Promise<void> {
+  const supabase = getSupabaseAdmin()
+
+  const { error } = await supabase
+    .from('column_preferences')
+    .upsert(
+      {
+        user_id: userId,
+        view_key: SETTING_PREFIX + key,
+        metric_ids: value,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,view_key' }
+    )
+
+  if (error) throw new Error(`Falha ao salvar configuração: ${error.message}`)
+}

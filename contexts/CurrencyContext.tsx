@@ -45,6 +45,19 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 const STORAGE_KEY = 'vmetrics:currency-settings:v1'
 const DEFAULT_SETTINGS: CurrencySettings = { displayCurrency: 'USD', rateMode: 'auto', manualRate: null, adjustPct: 0 }
 
+function normalizeSettings(p: any): CurrencySettings {
+  return {
+    displayCurrency: p?.displayCurrency === 'BRL' ? 'BRL' : 'USD',
+    rateMode: p?.rateMode === 'manual' ? 'manual' : 'auto',
+    manualRate: typeof p?.manualRate === 'number' && p.manualRate > 0 ? p.manualRate : null,
+    adjustPct: typeof p?.adjustPct === 'number' && isFinite(p.adjustPct) ? p.adjustPct : 0
+  }
+}
+
+function sameSettings(a: CurrencySettings, b: CurrencySettings) {
+  return a.displayCurrency === b.displayCurrency && a.rateMode === b.rateMode && a.manualRate === b.manualRate && a.adjustPct === b.adjustPct
+}
+
 function loadSettings(): CurrencySettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -101,21 +114,74 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   // já vale no primeiro quadro — com useEffect os valores apareciam um instante em USD (padrão) e só depois
   // "pulavam" para BRL. No servidor não há layout effect, então cai no useEffect para não gerar aviso.
   useIsoLayoutEffect(() => {
-    setSettings(loadSettings())
+    const loaded = loadSettings()
+    settingsRef.current = loaded
+    setSettings(loaded)
     setHydrated(true)
   }, [])
 
+  // Sincronização com a conta (Supabase, via /api/user-settings/currency): a escolha acompanha o usuário
+  // em qualquer navegador. O localStorage continua sendo a cópia rápida (lida antes da primeira pintura).
+  const settingsRef = useRef<CurrencySettings>(DEFAULT_SETTINGS)
+  const userChangedRef = useRef(false)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const pushToServer = useCallback((s: CurrencySettings) => {
+    fetch('/api/user-settings/currency', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings: s })
+    }).catch(() => {
+      // offline/sem sessão: fica só no navegador
+    })
+  }, [])
+
   const update = useCallback((patch: Partial<CurrencySettings>) => {
+    userChangedRef.current = true
     setSettings((prev) => {
       const next = { ...prev, ...patch }
+      settingsRef.current = next
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       } catch {
         // sem localStorage: a escolha vale só para esta sessão
       }
+      // Debounce: a cotação manual/ajuste são digitados, não precisa gravar a cada tecla.
+      if (saveTimer.current) clearTimeout(saveTimer.current)
+      saveTimer.current = setTimeout(() => pushToServer(next), 600)
       return next
     })
-  }, [])
+  }, [pushToServer])
+
+  // Ao abrir: busca a configuração salva na conta. Se existir, ela vale (ex.: navegador novo); se a conta
+  // ainda não tem nada mas este navegador tem uma escolha, envia a do navegador (migração única).
+  useEffect(() => {
+    if (!hydrated) return
+    let cancelled = false
+    fetch('/api/user-settings/currency', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        if (userChangedRef.current) return // o usuário já mexeu nesta sessão: vale o que ele escolheu
+        const local = settingsRef.current
+        if (data.settings) {
+          const remote = normalizeSettings(data.settings)
+          if (!sameSettings(remote, local)) {
+            settingsRef.current = remote
+            setSettings(remote)
+            try {
+              window.localStorage.setItem(STORAGE_KEY, JSON.stringify(remote))
+            } catch {}
+          }
+        } else if (!sameSettings(local, DEFAULT_SETTINGS)) {
+          pushToServer(local)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [hydrated, pushToServer])
 
   const setDisplayCurrency = useCallback((c: DisplayCurrency) => update({ displayCurrency: c }), [update])
   const setRateMode = useCallback((m: RateMode) => update({ rateMode: m }), [update])
